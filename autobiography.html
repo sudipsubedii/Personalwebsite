@@ -577,6 +577,13 @@
       setDoc,
       writeBatch
     } from "https://www.gstatic.com/firebasejs/12.17.0/firebase-firestore.js";
+    import {
+      getStorage,
+      ref as storageRef,
+      uploadBytesResumable,
+      getDownloadURL,
+      deleteObject
+    } from "https://www.gstatic.com/firebasejs/12.17.0/firebase-storage.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyC7u3ivM0TFcJzDUg3QGmnKjXGLI-lcwxE",
@@ -588,13 +595,13 @@
       appId: "1:1004852794852:web:3737a471ab11839cbda3f1"
     };
 
-    // Replace this with the real Firebase Auth UID for the administrator.
-    // Copy this exact UID into isAdmin() in firestore.rules.
-    const ADMIN_UID = 'oei7vdoNKzXNt0Y40Sg4ZB8Nkft1';
+    // Only this verified Firebase email is permitted to administer the archive.
+    const ADMIN_EMAIL = 'sudipsubedi1024@gmail.com';
     const MOVIE_POSTER_WORKER_URL = 'https://life-earthian-tmdb.sudipsubedi1024.workers.dev/movie';
     const firebaseApp = initializeApp(firebaseConfig);
     const auth = getAuth(firebaseApp);
     const db = getFirestore(firebaseApp);
+    const storage = getStorage(firebaseApp);
     const profileConfig = {
       initials: 'SS',
       imageUrl: '',
@@ -689,7 +696,11 @@
         uid: user?.uid || null,
         email: user?.email || null,
         isSignedIn: Boolean(user),
-        isAdmin: Boolean(user && user.uid === ADMIN_UID)
+        isAdmin: Boolean(
+          user &&
+          String(user.email || '').trim().toLowerCase() === ADMIN_EMAIL &&
+          user.emailVerified === true
+        )
       };
     }
 
@@ -724,12 +735,13 @@
       }
       const user = auth.currentUser;
       try {
-        await user.getIdToken();
+        await user.reload();
+        await user.getIdToken(true);
       } catch (error) {
         throw wrapFirebaseWriteError(`${stage} authentication`, error);
       }
-      if (auth.currentUser?.uid !== ADMIN_UID) {
-        throw new Error(`${stage}: authenticated user no longer matches the configured administrator UID.`);
+      if (!isCurrentUserAdmin() || auth.currentUser?.uid !== user.uid) {
+        throw new Error(`${stage}: sign in with the verified administrator email ${ADMIN_EMAIL}.`);
       }
     }
 
@@ -901,7 +913,7 @@
       return `${sectionId}__${String(entryId || Date.now()).replace(/[^A-Za-z0-9_-]/g, '-')}`.slice(0, 1500);
     }
 
-    async function uploadPhotoToFirestore(photo, sectionId, entryId, photoIndex) {
+    async function uploadPhotoToFirestore(photo, sectionId, entryId, photoIndex, onProgress = () => {}) {
       if (!photo?.src) return null;
 
       if (photo.mediaId) {
@@ -920,26 +932,57 @@
         };
       }
 
-      const payload = {
-        type: 'image',
-        sectionId,
-        entryId: String(entryId || ''),
-        index: Number(photoIndex) || 0,
-        alt: String(photo.alt || ''),
-        src: String(photo.src),
-        updatedAt: Date.now()
-      };
-
-      if (estimateUtf8Bytes(payload) > FIRESTORE_DOC_SAFE_LIMIT) {
-        throw new Error(`Image "${photo.alt || 'selected image'}" is still too large after compression. Choose a smaller image.`);
+      const user = auth.currentUser;
+      if (!user || !isCurrentUserAdmin()) {
+        throw new Error('Verified administrator authentication is required before uploading photos.');
       }
 
+      // New photos go to Firebase Storage, not into Firestore documents.
+      const response = await fetch(photo.src);
+      if (!response.ok) throw new Error('Could not prepare the selected photo for upload.');
+      const blob = await response.blob();
+      if (!blob.type.startsWith('image/')) {
+        throw new Error('Only image files can be uploaded to this archive.');
+      }
+
+      const safeEntryId = String(entryId || Date.now()).replace(/[^A-Za-z0-9_-]/g, '-').slice(0, 80);
+      const extension = blob.type === 'image/png' ? 'png' : blob.type === 'image/webp' ? 'webp' : 'jpg';
+      const path = `archive/${user.uid}/${sectionId}/${safeEntryId}/${Date.now()}-${photoIndex}.${extension}`;
+      const fileRef = storageRef(storage, path);
+      const task = uploadBytesResumable(fileRef, blob, {
+        contentType: blob.type,
+        customMetadata: {
+          ownerUid: user.uid,
+          ownerEmail: ADMIN_EMAIL,
+          sectionId,
+          entryId: safeEntryId
+        }
+      });
+
+      let snapshot;
       try {
-        const mediaRef = await addDoc(collection(db, MEDIA_COLLECTION), payload);
-        return { mediaId: mediaRef.id, alt: payload.alt };
+        snapshot = await new Promise((resolve, reject) => {
+          task.on('state_changed', state => {
+            const percent = state.totalBytes
+              ? Math.round((state.bytesTransferred / state.totalBytes) * 100)
+              : 0;
+            onProgress(percent);
+          }, reject, () => resolve(task.snapshot));
+        });
       } catch (error) {
-        throw wrapFirebaseWriteError('Firestore media image write', error);
+        throw wrapFirebaseWriteError('Firebase Storage photo upload', error);
       }
+
+      const downloadURL = await getDownloadURL(snapshot.ref);
+      return {
+        src: downloadURL,
+        downloadURL,
+        storagePath: path,
+        alt: photo.alt || '',
+        contentType: blob.type,
+        size: blob.size,
+        createdAt: Date.now()
+      };
     }
 
     async function prepareEntryForFirestore(sectionId, entry, index, uploadOptions = {}) {
@@ -984,7 +1027,22 @@
           });
         }
 
-        const saved = await uploadPhotoToFirestore(photo, sectionId, normalized.id, photoIndex);
+        const saved = await uploadPhotoToFirestore(
+          photo,
+          sectionId,
+          normalized.id,
+          photoIndex,
+          (photoPercent) => uploadOptions.onProgress?.({
+            phase: 'uploading',
+            totalPhotos,
+            photoNumber: completedPhotos + 1,
+            overallPercent: totalPhotos
+              ? Math.round(((completedPhotos + photoPercent / 100) / totalPhotos) * 100)
+              : 100,
+            photoPercent,
+            fileName: photo.alt || `photo-${photoIndex + 1}`
+          })
+        );
         if (saved) savedPhotos.push(saved);
 
         if (isNewPhoto) {
@@ -1342,6 +1400,18 @@
     async function removeStoredPhoto(photo, sectionId, entryId) {
       await requireAuthenticatedAdmin('Photo deletion');
 
+      if (photo?.storagePath) {
+        try {
+          await requireAuthenticatedAdmin('Firebase Storage photo delete');
+          await deleteObject(storageRef(storage, photo.storagePath));
+        } catch (error) {
+          if (error?.code !== 'storage/object-not-found') {
+            throw wrapFirebaseWriteError('Firebase Storage photo delete', error);
+          }
+        }
+      }
+
+      // Retain cleanup support for photos uploaded by the previous Firestore-media version.
       if (photo?.mediaId) {
         try {
           await requireAuthenticatedAdmin('Firestore media delete');
@@ -1433,7 +1503,10 @@
       if (unlockAdminBtn?.disabled) return;
       adminModal.classList.remove('hidden'); adminModal.classList.add('flex');
       appState.admin.modalOpen = true;
-      if (adminEmailInput && adminUser?.email) adminEmailInput.value = adminUser.email;
+      if (adminEmailInput) {
+        adminEmailInput.value = ADMIN_EMAIL;
+        adminEmailInput.readOnly = true;
+      }
       if (adminPasswordInput) { adminPasswordInput.value = ''; adminPasswordInput.placeholder = 'Password'; }
       if (adminAuthMsg) adminAuthMsg.textContent = '';
       if (window.location.hash !== '#/admin') {
@@ -2519,9 +2592,12 @@
       unlockAdminBtn.disabled = true;
       if (adminAuthMsg) adminAuthMsg.textContent = 'Signing in…';
       try {
-        await signInWithEmailAndPassword(auth, email, password);
+        const credential = await signInWithEmailAndPassword(auth, ADMIN_EMAIL, password);
+        await credential.user.reload();
+        await credential.user.getIdToken(true);
         if (!isCurrentUserAdmin()) {
-          if (adminAuthMsg) adminAuthMsg.textContent = 'This Firebase account is not authorized as the administrator.';
+          await signOut(auth);
+          if (adminAuthMsg) adminAuthMsg.textContent = 'Verify the administrator email in Firebase before signing in.';
           return;
         }
         closeAdminModal();
@@ -2562,14 +2638,37 @@
     });
 
     onAuthStateChanged(auth, async (user) => {
-      adminUser = user || null;
-      adminOpen = Boolean(user && isCurrentUserAdmin());
+      if (user) {
+        try {
+          await user.reload();
+          await user.getIdToken(true);
+        } catch (error) {
+          console.error('Could not refresh Firebase admin identity:', error);
+        }
+      }
+
+      const activeUser = auth.currentUser || null;
+      if (activeUser && !isCurrentUserAdmin()) {
+        adminUser = null;
+        adminOpen = false;
+        appState.admin.user = null;
+        appState.admin.isAdmin = false;
+        setAdminUI();
+        try { await signOut(auth); } catch (error) { console.error('Unauthorized sign-out failed:', error); }
+        showToast(`Only the verified administrator email ${ADMIN_EMAIL} can edit this archive.`);
+        await loadAllEntriesFromFirestore().catch(error => console.error(error));
+        renderSection(activeSection);
+        return;
+      }
+
+      adminUser = activeUser;
+      adminOpen = Boolean(activeUser && isCurrentUserAdmin());
       appState.admin.user = adminUser;
       appState.admin.isAdmin = adminOpen;
       setAdminUI();
       applyTheme();
       try {
-        if (user) await seedOrMigrateFirestore();
+        if (adminOpen) await seedOrMigrateFirestore();
         else await loadAllEntriesFromFirestore();
       } catch (error) {
         console.error('Cloud archive boot error:', error);
