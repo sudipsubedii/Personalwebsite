@@ -1215,11 +1215,23 @@ function getViewerThumbnailUrl(item){
 
 function renderViewerThumbnails(){
   if(!viewerThumbnails) return;
-  viewerThumbnails.innerHTML="";
 
+  const existingButtons=Array.from(viewerThumbnails.children);
+  const sameItems=existingButtons.length===viewerItems.length &&
+    existingButtons.every((button,index)=>button.dataset.viewerKey===viewerKey(viewerItems[index]));
+  if(sameItems){
+    existingButtons.forEach((button,index)=>{
+      button.classList.toggle("active",index===viewerIndex);
+    });
+    existingButtons[viewerIndex]?.scrollIntoView({behavior:"auto",block:"nearest",inline:"center"});
+    return;
+  }
+
+  viewerThumbnails.innerHTML="";
   viewerItems.forEach((item,index)=>{
     const button=document.createElement("button");
     button.type="button";
+    button.dataset.viewerKey=viewerKey(item);
     button.className=`viewer-thumb${index===viewerIndex?" active":""}`;
     button.setAttribute("aria-label",`Open ${item?.title || item?.f || `item ${index+1}`}`);
 
@@ -1246,7 +1258,7 @@ function renderViewerThumbnails(){
   });
 
   const active=viewerThumbnails.querySelector(".viewer-thumb.active");
-  if(active) active.scrollIntoView({behavior:"smooth",block:"nearest",inline:"center"});
+  if(active) active.scrollIntoView({behavior:"auto",block:"nearest",inline:"center"});
 }
 
 function resetImageZoom(){
@@ -1423,13 +1435,6 @@ function renderViewerItem(index,animate=true){
     const title=String(item.title||item.f||"Untitled");
     const path=String((isVid ? getMediaUrl(item) : getBrowserImageUrl(item)) || "").trim();
 
-    console.log("VIEWER OPEN",{
-      viewerIndex,viewerItem:item,id:item.id,filename:item.f,title:item.title,
-      url:item.url,secure_url:item.secure_url,public_id:item.public_id,
-      resource_type:item.resource_type,format:item.format
-    });
-    console.log("FINAL VIEWER URL:",path);
-
     modalContent.innerHTML="";
     resetImageZoom();
 
@@ -1454,17 +1459,6 @@ function renderViewerItem(index,animate=true){
       const originalVideoUrl=path;
       const browserVideoUrl=getBrowserVideoUrl(item);
       video.src=browserVideoUrl || originalVideoUrl;
-
-      video.addEventListener("loadedmetadata",()=>{
-        console.log("VIDEO LOADED",{
-          originalUrl:originalVideoUrl,
-          browserUrl:browserVideoUrl,
-          src:video.currentSrc||video.src,
-          videoWidth:video.videoWidth,
-          videoHeight:video.videoHeight,
-          duration:video.duration
-        });
-      });
 
       let fallbackTried=false;
       video.addEventListener("error",event=>{
