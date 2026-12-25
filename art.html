@@ -2440,6 +2440,8 @@ editMediaForm.addEventListener("submit",async event=>{
       title,
       category,
       description,
+      uploadedBy: currentUser.uid,
+      published: true,
       updatedAt: serverTimestamp()
     });
     item.title = title;
