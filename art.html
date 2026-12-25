@@ -1117,7 +1117,7 @@ function getMediaUrl(item){
 
 function getBrowserImageUrl(item){
   const original=getMediaUrl(item);
-  if(!original || item?.resource_type!=="image") return original;
+  if(!original || (item?.resource_type!=="image" && !isImageFile(item))) return original;
   const format=String(item?.format||ext(item?.f||"")).toLowerCase().replace(/^\./,"");
   const needsJpegTranscode=["heic","heif","tif","tiff","raw","dng","cr2","cr3","nef","arw","orf","rw2","raf","srw","pef","3fr","iiq","rwl","kdc","dcr","mos","mrw","nrw","x3f","erf","mef"].includes(format);
   try{
