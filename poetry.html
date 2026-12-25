@@ -70,6 +70,7 @@ button{-webkit-tap-highlight-color:transparent}
   border-color:transparent;
   color:var(--muted);
 }
+.back-home{display:inline-flex;align-items:center;gap:5px;text-decoration:none}
 
 .toggle:hover,.admin-toggle:hover{
   color:var(--ink);
@@ -510,6 +511,7 @@ textarea.field{min-height:120px;resize:vertical}
 <body>
 
 <div class="topbar">
+  <a class="toggle back-home" href="index.html" aria-label="Back to homepage" title="Back to homepage">← Back</a>
   <button class="admin-toggle" id="adminToggle" style="display:none">Upload</button>
   <button class="toggle" id="darkToggle">Dark</button>
 </div>
@@ -1641,6 +1643,18 @@ onAuthStateChanged(auth,async user=>{
 
 void loadPoems();
 setAdminUI();
+
+if(new URLSearchParams(window.location.search).get("admin") === "1"){
+  const cleanUrl = new URL(window.location.href);
+  cleanUrl.searchParams.delete("admin");
+  history.replaceState(null,"",cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+  if(auth.currentUser && isApprovedAdmin(auth.currentUser)){
+    setAdminUI();
+    adminPanel.scrollIntoView({behavior:"smooth",block:"start"});
+  }else{
+    openAdminModal();
+  }
+}
 </script>
   
 </body>
