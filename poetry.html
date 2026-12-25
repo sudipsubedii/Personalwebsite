@@ -1639,22 +1639,23 @@ onAuthStateChanged(auth,async user=>{
   adminOpen = Boolean(activeUser && isApprovedAdmin(activeUser));
   setAdminUI();
   if(!activeUser) clearForm();
+
+  if(new URLSearchParams(window.location.search).get("admin") === "1"){
+    const cleanUrl = new URL(window.location.href);
+    cleanUrl.searchParams.delete("admin");
+    history.replaceState(null,"",cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+    if(adminOpen){
+      adminPanel.scrollIntoView({behavior:"smooth",block:"start"});
+      poemTitleInput.focus({preventScroll:true});
+    }else{
+      openAdminModal();
+    }
+  }
 });
 
 void loadPoems();
 setAdminUI();
 
-if(new URLSearchParams(window.location.search).get("admin") === "1"){
-  const cleanUrl = new URL(window.location.href);
-  cleanUrl.searchParams.delete("admin");
-  history.replaceState(null,"",cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
-  if(auth.currentUser && isApprovedAdmin(auth.currentUser)){
-    setAdminUI();
-    adminPanel.scrollIntoView({behavior:"smooth",block:"start"});
-  }else{
-    openAdminModal();
-  }
-}
 </script>
   
 </body>
