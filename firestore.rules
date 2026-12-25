@@ -7,7 +7,7 @@ service cloud.firestore {
         && request.auth.uid == 'tKMN9HAadZXu92p3xxvRbzdjpYj2';
     }
 
-    // Art / Story of a Shutterbug. Cloudinary stores actual media files.
+    // Art / Story of a Shutterbug: Cloudinary holds the media binaries.
     match /media/{mediaId} {
       allow read: if true;
       allow create, update: if isSiteAdmin()
@@ -18,7 +18,7 @@ service cloud.firestore {
       allow delete: if isSiteAdmin();
     }
 
-    // Poetry: visitors can read published poems only.
+    // Poetry: only published poems are readable; all writes require the UID.
     match /poems/{poemId} {
       allow read: if resource.data.published == true;
       allow create, update: if isSiteAdmin()
@@ -26,10 +26,6 @@ service cloud.firestore {
         && request.resource.data.uploadedBy == request.auth.uid;
       allow delete: if isSiteAdmin();
     }
-
-    // Legacy chunked poem audio is public playback data.
-    // New audio recordings are stored in Cloudinary; these collections remain
-    // for legacy migration and playback compatibility.
     match /poetryMedia/{mediaId} {
       allow read: if true;
       allow create, update, delete: if isSiteAdmin();
@@ -39,7 +35,28 @@ service cloud.firestore {
       allow create, update, delete: if isSiteAdmin();
     }
 
-    // Deny all collections until their page migration adds explicit rules.
+    // Life of an Earthian archive. Content is public; only the configured UID writes.
+    match /entries/{entryId} {
+      allow read: if true;
+      allow create, update: if isSiteAdmin()
+        && request.resource.data.published == true
+        && request.resource.data.uploadedBy == request.auth.uid;
+      allow delete: if isSiteAdmin();
+    }
+    match /section_meta/{sectionId} {
+      allow read: if true;
+      allow create, update: if isSiteAdmin()
+        && request.resource.data.uploadedBy == request.auth.uid;
+      allow delete: if isSiteAdmin();
+    }
+    match /archiveMedia/{mediaId} {
+      allow read: if true;
+      allow create, update: if isSiteAdmin()
+        && request.resource.data.uploadedBy == request.auth.uid;
+      allow delete: if isSiteAdmin();
+    }
+
+    // Deny all collections that are not explicitly part of this site.
     match /{document=**} {
       allow read, write: if false;
     }
