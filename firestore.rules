@@ -8,15 +8,16 @@ service cloud.firestore {
         && request.auth.token.email_verified == true;
     }
 
-    // Gallery entries are public to read; only the verified owner email can write.
+    // Public visitors can browse the gallery. Upload metadata is accepted
+    // only from the verified administrator and must point to that UID's
+    // protected Storage folder.
     match /media/{mediaId} {
       allow read: if true;
       allow create, update: if isSiteAdmin()
         && request.resource.data.uploadedBy == request.auth.uid
-        && request.resource.data.uploadedByEmail == request.auth.token.email;
+        && request.resource.data.storagePath is string
+        && request.resource.data.storagePath.matches('^gallery/' + request.auth.uid + '/.*$');
       allow delete: if isSiteAdmin();
     }
-
-    // All other collections are denied unless explicitly added above.
   }
 }
