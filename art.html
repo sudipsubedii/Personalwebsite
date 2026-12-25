@@ -684,6 +684,12 @@ h1{font-size:clamp(40px,6vw,88px);line-height:.94;font-weight:900;letter-spacing
           <span>100%</span>
         </button>
 
+        <button id="editBtn" class="info-action" type="button" aria-label="Edit gallery details" title="Edit details" style="display:none">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"></path>
+          </svg>
+          <span>Edit</span>
+        </button>
         <button id="deleteBtn" class="info-action danger" type="button" aria-label="Delete photo" title="Delete" disabled aria-disabled="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M4 7h16"></path>
@@ -704,9 +710,45 @@ h1{font-size:clamp(40px,6vw,88px);line-height:.94;font-weight:900;letter-spacing
 </div>
 <div class="delete-dialog" id="deleteDialog" aria-hidden="true">
   <div class="delete-card" role="alertdialog" aria-modal="true" aria-labelledby="deleteTitle">
-    <h3 id="deleteTitle">Move this photo to Trash?</h3>
-    <p id="deleteMessage">This action requires the site's deletion backend. No media will be removed from Cloudinary by this viewer until that mechanism is connected.</p>
-    <div class="delete-actions"><button class="delete-cancel" id="deleteCancel" type="button">Cancel</button><button class="delete-confirm" id="deleteConfirm" type="button">Delete</button></div>
+    <h3 id="deleteTitle">Remove from gallery?</h3>
+    <p id="deleteMessage">This removes the gallery record. The Cloudinary file remains in your Cloudinary account until a signed deletion endpoint is connected.</p>
+    <div class="delete-actions"><button class="delete-cancel" id="deleteCancel" type="button">Cancel</button><button class="delete-confirm" id="deleteConfirm" type="button">Remove</button></div>
+  </div>
+</div>
+
+<div class="delete-dialog" id="editDialog" aria-hidden="true">
+  <div class="delete-card" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+    <h3 id="editTitle">Edit gallery details</h3>
+    <p>Update the title, category and description. The original media file stays in Cloudinary.</p>
+    <form id="editMediaForm">
+      <div class="admin-field">
+        <label for="editMediaTitle">Title</label>
+        <input id="editMediaTitle" type="text" maxlength="120" required />
+      </div>
+      <div class="admin-grid">
+        <div class="admin-field">
+          <label for="editMediaCategory">Category</label>
+          <select id="editMediaCategory" required>
+            <option value="Nature">Nature</option>
+            <option value="Portraits">Portraits</option>
+            <option value="Travel">Travel</option>
+            <option value="Events">Events</option>
+            <option value="Wildlife">Wildlife</option>
+            <option value="Street">Street</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="admin-field">
+          <label for="editMediaDescription">Description</label>
+          <input id="editMediaDescription" type="text" maxlength="240" />
+        </div>
+      </div>
+      <div class="delete-actions">
+        <button class="delete-cancel" id="editCancel" type="button">Cancel</button>
+        <button class="delete-confirm" id="editSave" type="submit">Save changes</button>
+      </div>
+      <p id="editStatus" aria-live="polite"></p>
+    </form>
   </div>
 </div>
 <script type="module">
@@ -721,6 +763,7 @@ import {
   orderBy,
   onSnapshot,
   addDoc,
+  updateDoc,
   deleteDoc,
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
@@ -918,6 +961,15 @@ const viewerCounter = document.getElementById("viewerCounter");
 const downloadBtn = document.getElementById("downloadBtn");
 const fullscreenBtn = document.getElementById("fullscreenBtn");
 const deleteBtn = document.getElementById("deleteBtn");
+const editBtn = document.getElementById("editBtn");
+const editDialog = document.getElementById("editDialog");
+const editMediaForm = document.getElementById("editMediaForm");
+const editMediaTitle = document.getElementById("editMediaTitle");
+const editMediaCategory = document.getElementById("editMediaCategory");
+const editMediaDescription = document.getElementById("editMediaDescription");
+const editStatus = document.getElementById("editStatus");
+const editCancel = document.getElementById("editCancel");
+const editSave = document.getElementById("editSave");
 const deleteDialog = document.getElementById("deleteDialog");
 const deleteCancel = document.getElementById("deleteCancel");
 const deleteConfirm = document.getElementById("deleteConfirm");
@@ -1861,6 +1913,10 @@ function updateAdminControl(){
   if(adminLockBtn){
     adminLockBtn.style.display = authorized ? "inline-flex" : "none";
   }
+  if(editBtn){
+    const item = currentViewerItem();
+    editBtn.style.display = authorized && Boolean(item?.id && item.source === "cloudinary") ? "inline-flex" : "none";
+  }
 }
 
 function closeDeleteDialog(){
@@ -1934,6 +1990,11 @@ adminLockBtn.addEventListener("click", async () => {
 
 adminClose.addEventListener("click", closeAdmin);
 adminCancel.addEventListener("click", closeAdmin);
+editCancel.addEventListener("click", () => {
+  editDialog.classList.remove("open");
+  editDialog.setAttribute("aria-hidden","true");
+  editStatus.textContent = "";
+});
 authClose.addEventListener("click", closeAuth);
 authCancel.addEventListener("click", closeAuth);
 authOverlay.addEventListener("click", event => { if(event.target === authOverlay) closeAuth(); });
@@ -2349,6 +2410,58 @@ function startRemoteGallery(){
 infoBtn.addEventListener("click",()=>{const show=!modalInfo.classList.contains("show");modalInfo.classList.toggle("show",show);infoBtn.classList.toggle("active",show);});
 closeBtn.addEventListener("click",closeModal);
 modal.addEventListener("click",event=>{if(event.target===modal) closeModal();});
+editBtn.addEventListener("click",()=>{
+  const item = currentViewerItem();
+  if(!currentUser || !adminVerified || !isAdminUser(currentUser) || !item?.id || item.source !== "cloudinary") return;
+  editMediaTitle.value = item.title || "";
+  editMediaCategory.value = item.category || "Other";
+  editMediaDescription.value = item.description || "";
+  editStatus.textContent = "";
+  editDialog.classList.add("open");
+  editDialog.setAttribute("aria-hidden","false");
+  setTimeout(()=>editMediaTitle.focus(),30);
+});
+
+editMediaForm.addEventListener("submit",async event=>{
+  event.preventDefault();
+  const item = currentViewerItem();
+  if(!currentUser || !adminVerified || !isAdminUser(currentUser) || !item?.id || item.source !== "cloudinary"){
+    editStatus.textContent = "Administrator access is required.";
+    return;
+  }
+
+  const title = editMediaTitle.value.trim();
+  const category = editMediaCategory.value;
+  const description = editMediaDescription.value.trim();
+  if(!title){ editStatus.textContent = "Title is required."; return; }
+
+  editSave.disabled = true;
+  editStatus.textContent = "Saving changes…";
+  try{
+    await updateDoc(doc(db,MEDIA_COLLECTION,String(item.id)),{
+      title,
+      category,
+      description,
+      updatedAt: serverTimestamp()
+    });
+    item.title = title;
+    item.category = category;
+    item.description = description;
+    editDialog.classList.remove("open");
+    editDialog.setAttribute("aria-hidden","true");
+    editStatus.textContent = "";
+    renderFilters();
+    renderGallery();
+    renderViewerItem(viewerIndex,false);
+    updateAdminControl();
+  }catch(error){
+    console.error("Gallery metadata update failed:",error);
+    editStatus.textContent = error?.message || "Could not save changes.";
+  }finally{
+    editSave.disabled = false;
+  }
+});
+
 deleteBtn.addEventListener("click",()=>{
   if(deleteBtn.disabled) return;
   const item=currentViewerItem();
@@ -2442,6 +2555,11 @@ deleteConfirm.addEventListener("click",async()=>{
   }
 });
 window.addEventListener("keydown",event=>{
+  if(editDialog.classList.contains("open") && event.key === "Escape"){
+    editDialog.classList.remove("open");
+    editDialog.setAttribute("aria-hidden","true");
+    return;
+  }
   const adminShortcut = (event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === "e";
   if(adminShortcut){
     event.preventDefault();
