@@ -566,7 +566,7 @@
     // Firebase: browser SDK (no npm required)
     import { initializeApp } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
     import { getAuth } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
-    import { createUidAdminAuth } from "./shared-admin.js";
+    import { createUidAdminAuth, bindUidAdminShortcut } from "./shared-admin.js";
     import {
       getFirestore,
       collection,
@@ -2663,6 +2663,26 @@
     });
     cancelAdminBtn.addEventListener('click',closeAdminModal);
     adminModal.addEventListener('click',(e)=>{ if(e.target===adminModal) closeAdminModal(); });
+
+    bindUidAdminShortcut({
+      auth,
+      adminUid: ADMIN_UID,
+      onOpenLogin: () => {
+        if (!adminModal.classList.contains('hidden')) adminPasswordInput?.focus();
+        else openAdminModal();
+      },
+      onOpenDashboard: (user) => {
+        adminUser = user;
+        adminOpen = true;
+        appState.admin.user = user;
+        appState.admin.isAdmin = true;
+        setAdminUI();
+        renderSection(activeSection);
+        const composer = entriesEl.querySelector('.admin-form-card, .timeline-admin-form, form[data-admin-form]');
+        (composer || entriesEl).scrollIntoView({behavior:'smooth', block:'center'});
+      }
+    });
+
     document.addEventListener('keydown',(e)=>{
       const isShortcut = (e.ctrlKey || e.metaKey) && e.shiftKey && (e.key.toLowerCase() === 'e');
       if (isShortcut) {
