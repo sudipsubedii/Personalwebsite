@@ -2533,7 +2533,7 @@
         event.stopPropagation();
         const galleryId=thumb.dataset.galleryId; const idx=Number(thumb.dataset.photoIndex); const gallery=document.getElementById(galleryId); const card=thumb.closest('.archive-entry-card'); const entryIndex=Number(card.dataset.index); const entry=normalizeEntry(sectionId,sections[sectionId].entries[entryIndex],entryIndex); const photo=entry.photos[idx];
         if (!photo || !gallery) return;
-        const main=gallery.querySelector('[data-main-image]'); if (main) { main.src=photo.src; main.alt=photo.alt || entry.title; }
+        const main=gallery.querySelector('[data-main-image]'); if (main) { main.src=getArchiveImageUrl(photo.src, 1000); main.alt=photo.alt || entry.title; }
         gallery.querySelectorAll('.archive-thumb-btn').forEach((btn)=>btn.classList.toggle('is-active', btn===thumb));
       }));
     }
