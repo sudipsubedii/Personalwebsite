@@ -2014,17 +2014,27 @@ authForm.addEventListener("submit", async event => {
   }
 });
 
-onAuthStateChanged(auth, user => {
-  currentUser = user || null;
+onAuthStateChanged(auth, async user => {
+  if(user){
+    try{
+      await user.reload();
+      await user.getIdToken(true);
+    }catch(error){
+      console.error("Could not refresh Firebase admin identity:",error);
+    }
+  }
 
-  if(user && isAdminUser(user)){
+  const activeUser = auth.currentUser || null;
+  currentUser = activeUser;
+
+  if(activeUser && isAdminUser(activeUser)){
     adminVerified = !isAdminLocked();
     updateAdminControl();
 
     if(!adminVerified && adminOverlay.classList.contains("open")){
       closeAdmin();
     }
-  }else if(user){
+  }else if(activeUser){
     adminVerified = false;
     updateAdminControl();
     if(adminOverlay.classList.contains("open")) closeAdmin();
@@ -2322,6 +2332,7 @@ adminForm.addEventListener("submit",async event => {
 
   adminSubmit.disabled = true;
   updateProgress(1,"Preparing file…");
+  let uploadedStoragePath = "";
 
   try{
     const preparedFile = await prepareMedia(originalFile);
@@ -2338,6 +2349,7 @@ adminForm.addEventListener("submit",async event => {
     if(!result?.secure_url || !result?.storagePath){
       throw new Error("Firebase Storage did not return a usable media URL.");
     }
+    uploadedStoragePath = result.storagePath;
 
     const resourceType = result.resource_type || (video ? "video" : "image");
     const width = Number(result.width) || 640;
@@ -2366,6 +2378,7 @@ adminForm.addEventListener("submit",async event => {
       uploadedByEmail: currentUser.email || "",
       uploadedAt: serverTimestamp()
     });
+    uploadedStoragePath = "";
 
     updateProgress(100,"Upload complete. The shared gallery is updating…");
     adminForm.reset();
@@ -2381,6 +2394,13 @@ adminForm.addEventListener("submit",async event => {
 
   }catch(error){
     console.error("Media upload failed:",error);
+    if(uploadedStoragePath){
+      try{
+        await deleteObject(storageRef(storage,uploadedStoragePath));
+      }catch(cleanupError){
+        console.error("Could not clean up incomplete gallery upload:",cleanupError);
+      }
+    }
     adminProgressBar.style.width = "0%";
     adminStatus.textContent = `Upload failed: ${error?.message || "Unknown error"}`;
   }finally{
