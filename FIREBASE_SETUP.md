@@ -1,4 +1,4 @@
-# Firebase setup for the personal archive
+# Firebase Authentication and Cloudinary setup
 
 The site uses three independent Firebase projects:
 
@@ -8,42 +8,24 @@ The site uses three independent Firebase projects:
 | Autobiography / Life of an Earthian | `life-of-an-earthian` |
 | Poetry | `sudip-in-words` |
 
-## Administrator identity
+## Admin access
 
-The only website administrator is `sudipsubedi1024@gmail.com`.
+The sole website administrator is `sudipsubedi1024@gmail.com`. Each Firebase project has its own Authentication user. The page checks the exact email and Firebase's verified-email flag before exposing editing or upload controls.
 
-For each Firebase project, the same email must have an enabled Firebase Authentication account and a verified email address. Firebase Auth users are project-specific, so an account in one project does not automatically exist in the other two. The browser code does not create users or set passwords.
+Google sign-in is shown only inside each page's Admin login dialog. The public page does not show a Google sign-in control. Email/password login remains as a fallback.
 
-Admin access requires both:
-- The signed-in Firebase Auth email matches the allowlisted email.
-- Firebase reports `email_verified == true` in the signed ID token.
+## Media architecture
 
-Do not remove the verification condition from the client checks or the server rules.
+- Cloudinary cloud: `wv41qjvs`
+- Unsigned upload preset: `story_of_shutterbug_upload`
+- Art photos/videos, autobiography photos, and poetry audio upload to Cloudinary.
+- Firestore stores gallery/archive/poem metadata and Cloudinary URLs. New media binaries are not sent to Firebase Storage.
+- Existing archive entries and legacy poetry audio records remain readable.
 
-## Billing requirement for Firebase Storage
+## Cloudinary security note
 
-**Important before enabling uploads:** all three projects use the newer `.firebasestorage.app` default bucket format. Cloud Storage for Firebase requires the pay-as-you-go Blaze plan; this requirement also applies to default buckets and has been in effect since February 3, 2026. The Blaze plan includes no-cost usage where eligible, but usage beyond applicable allowances can be billed. Review each project's region and usage, and set budget alerts before enabling Storage across all three projects. See the [official Firebase Storage billing FAQ](https://firebase.google.com/docs/storage/faqs-storage-changes-announced-sept-2024).
+The current browser uploader uses an unsigned Cloudinary preset. Firebase Authentication gates the Admin controls and Firestore rules restrict metadata changes, but an unsigned preset is not a server-side authorization boundary: anyone who discovers the preset can send uploads directly to Cloudinary. Never expose the Cloudinary API secret in browser code. Strict upload authorization requires a trusted backend that verifies the Firebase ID token and signs each Cloudinary upload.
 
-## Deploy the project-specific Security Rules
+## Firestore rules
 
-Run these commands from the repository root with the Firebase CLI authenticated to the correct Google account:
-
-```bash
-firebase deploy --only firestore,storage --project story-of-shutterbug --config firebase.story-of-shutterbug.json
-firebase deploy --only firestore,storage --project life-of-an-earthian --config firebase.life-of-an-earthian.json
-firebase deploy --only firestore --project sudip-in-words --config firebase.sudip-in-words.json
-```
-
-The rule files are deliberately separate because each Firebase project has its own database and Storage bucket. Deploying rules in one project does not change the other projects.
-
-## Storage design
-
-- Art: new photos and videos are uploaded to Firebase Storage under `gallery/{uid}/...`, with resumable progress. Images are limited to 10 MB and videos to 100 MB.
-- Autobiography: new compressed photos are uploaded to Firebase Storage under `archive/{uid}/...`; the Firestore entry stores the URL and Storage path, not the image's base64 payload.
-- Poetry: new audio uploads go directly to Firebase Storage under `poetry-audio/{uid}/...` with resumable progress. Legacy chunked Firestore recordings remain readable. The rules protect the `poems`, `poetryMedia`, and `poetryAudioChunks` collections and new Storage files.
-
-Existing Cloudinary Art items and legacy Autobiography Firestore media documents remain readable. The new Art upload workflow no longer uses the public unsigned Cloudinary upload preset.
-
-## Operational note
-
-After deploying rules, sign in to each page using the verified administrator account for that page's Firebase project. Then test one upload, public reading in a signed-out browser session, and sign-out/lock behavior.
+The root `firestore.rules` file allows public gallery reads and restricts Cloudinary gallery metadata writes to the verified administrator. The archive and poetry rule files also restrict writes to the same verified administrator. Deploy each Firestore rules file to its matching Firebase project before relying on these rules in production.
