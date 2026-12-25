@@ -4,19 +4,24 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function isSiteAdmin() {
       return request.auth != null
-        && request.auth.token.email == 'sudipsubedi1024@gmail.com'
-        && request.auth.token.email_verified == true;
+        && request.auth.uid == 'tKMN9HAadZXu92p3xxvRbzdjpYj2';
     }
 
-    // Cloudinary stores media files; Firestore stores searchable gallery metadata.
+    // Public gallery; only the one configured Firebase UID may change media metadata.
+    // Cloudinary stores the actual image/video files.
     match /media/{mediaId} {
       allow read: if true;
       allow create, update: if isSiteAdmin()
         && request.resource.data.uploadedBy == request.auth.uid
-        && request.resource.data.uploadedByEmail == request.auth.token.email
         && request.resource.data.secure_url is string
         && request.resource.data.secure_url.matches('^https://res\\.cloudinary\\.com/wv41qjvs/.*$');
       allow delete: if isSiteAdmin();
+    }
+
+    // Explicit default deny for all other collections until their page-specific
+    // rules are added while migrating Poetry and Life of an Earthian.
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }
