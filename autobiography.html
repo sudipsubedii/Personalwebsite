@@ -465,6 +465,9 @@
     <header class="pt-1">
       <div class="flex items-start justify-end">
         <div class="flex items-center gap-2">
+          <a href="index.html" class="header-button h-11 w-11 p-0" aria-label="Back to homepage" title="Back to homepage">
+            <span class="header-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"></path></svg></span>
+          </a>
           <div class="relative w-[min(72vw,360px)] sm:w-[420px]">
             <span class="pointer-events-none absolute inset-y-0 left-4 flex items-center text-zinc-400" aria-hidden="true">
               <svg viewBox="0 0 24 24" class="h-4 w-4" aria-hidden="true"><circle cx="11" cy="11" r="5.5"></circle><path d="M16 16L21 21"></path></svg>
@@ -2697,8 +2700,14 @@
     const initialRouteSection = normalizeSectionRoute(routeSectionFromHash());
     activeSection = initialRouteSection;
     appState.activeSection = initialRouteSection;
-    if (window.location.hash === '#/admin') {
+    const adminLoginRequested = new URLSearchParams(window.location.search).get('admin') === '1';
+    if (window.location.hash === '#/admin' || adminLoginRequested) {
       openAdminModal();
+      if (adminLoginRequested) {
+        const cleanUrl = new URL(window.location.href);
+        cleanUrl.searchParams.delete('admin');
+        history.replaceState(null, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+      }
     } else {
       syncSectionRoute(initialRouteSection);
       renderSection(initialRouteSection);
