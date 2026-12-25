@@ -1119,12 +1119,18 @@ function getBrowserImageUrl(item){
   const original=getMediaUrl(item);
   if(!original || item?.resource_type!=="image") return original;
   const format=String(item?.format||ext(item?.f||"")).toLowerCase().replace(/^\./,"");
-  const needsTranscode=["heic","heif","tif","tiff","raw","dng","cr2","cr3","nef","arw","orf","rw2","raf","srw","pef","3fr","iiq","rwl","kdc","dcr","mos","mrw","nrw","x3f","erf","mef"].includes(format);
-  if(!needsTranscode) return original;
+  const needsJpegTranscode=["heic","heif","tif","tiff","raw","dng","cr2","cr3","nef","arw","orf","rw2","raf","srw","pef","3fr","iiq","rwl","kdc","dcr","mos","mrw","nrw","x3f","erf","mef"].includes(format);
   try{
-    const u=new URL(original); const parts=u.pathname.split("/"); const uploadIndex=parts.indexOf("upload");
+    const u=new URL(original);
+    if(!u.hostname.endsWith("res.cloudinary.com")) return original;
+    const parts=u.pathname.split("/");
+    const uploadIndex=parts.indexOf("upload");
     if(uploadIndex<0) return original;
-    parts.splice(uploadIndex+1,0,"f_jpg,q_auto"); u.pathname=parts.join("/"); return u.toString();
+    // Keep the original pixel dimensions for zoom, but let Cloudinary
+    // negotiate a modern browser format and efficient quality.
+    parts.splice(uploadIndex+1,0,needsJpegTranscode ? "f_jpg,q_auto" : "f_auto,q_auto");
+    u.pathname=parts.join("/");
+    return u.toString();
   }catch{return original;}
 }
 
@@ -1385,7 +1391,7 @@ function updateInfoPanel(item){
   downloadBtn.style.pointerEvents=downloadUrl||mediaUrl?"auto":"none";
   downloadBtn.style.opacity=downloadUrl||mediaUrl?"1":".45";
 
-  setViewerBackground(mediaUrl);
+  setViewerBackground(mediaKind(item)==="image" ? getBrowserImageUrl(item) : "");
 
   // The browser check controls visibility; Firestore UID rules enforce writes.
   const signedInUser = auth.currentUser || currentUser;
