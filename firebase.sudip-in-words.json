@@ -1,5 +1,8 @@
 {
   "firestore": {
     "rules": "firebase/firestore.sudip-in-words.rules"
+  },
+  "storage": {
+    "rules": "firebase/storage.sudip-in-words.rules"
   }
 }
