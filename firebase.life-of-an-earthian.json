@@ -1,0 +1,8 @@
+{
+  "firestore": {
+    "rules": "firebase/firestore.life-of-an-earthian.rules"
+  },
+  "storage": {
+    "rules": "firebase/storage.life-of-an-earthian.rules"
+  }
+}
