@@ -645,12 +645,6 @@ import {
   serverTimestamp,
   Bytes
 } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
-import {
-  getStorage,
-  ref as storageRef,
-  getDownloadURL,
-  deleteObject
-} from "https://www.gstatic.com/firebasejs/12.18.0/firebase-storage.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyADpuMDu_12p2vFbCcX45oynN_3_N04doA",
@@ -664,7 +658,6 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
-const storage = getStorage(app);
 const ADMIN_EMAIL = "sudipsubedi1024@gmail.com";
 const CLOUDINARY_CLOUD_NAME = "wv41qjvs";
 const CLOUDINARY_UPLOAD_PRESET = "story_of_shutterbug_upload";
@@ -999,12 +992,10 @@ async function openReader(i){
 
   releaseCurrentAudio();
 
-  if(p.audioPath || p.audioUrl || p.audioId){
+  if(p.audioUrl || p.audioId){
     try{
       if(p.audioUrl){
         readerAudio.src = p.audioUrl;
-      }else if(p.audioPath){
-        readerAudio.src = await getDownloadURL(storageRef(storage,p.audioPath));
       }else{
         // Backward compatibility for recordings saved by the older Firestore chunk uploader.
         const audio = await getAudioBytes(p.audioId);
@@ -1342,12 +1333,8 @@ async function uploadAudioToCloudinary(file){
   }
 }
 
-async function deleteMediaFromFirestore(mediaId,audioPath){
+async function deleteMediaFromFirestore(mediaId){
   try{
-    if(audioPath){
-      await deleteObject(storageRef(storage,audioPath));
-    }
-
     // Legacy chunked recordings are still cleaned up when their old IDs are present.
     if(mediaId){
       const metaSnap = await getDoc(doc(db,"poetryMedia",mediaId));
@@ -1406,7 +1393,6 @@ async function savePoem(){
       poemData.audioMimeType = uploadedAudio.mimeType;
     }else if(editingId){
       const existing = poems.find(p=>p.id===editingId);
-      if(existing?.audioPath) poemData.audioPath = existing.audioPath;
       if(existing?.audioUrl) poemData.audioUrl = existing.audioUrl;
       if(existing?.audioPublicId) poemData.audioPublicId = existing.audioPublicId;
       if(existing?.audioId) poemData.audioId = existing.audioId;
@@ -1423,8 +1409,8 @@ async function savePoem(){
 
       await updateDoc(doc(db,"poems",editingId),poemData);
 
-      if(uploadedAudio && (oldPoem?.audioPath || oldPoem?.audioId)){
-        await deleteMediaFromFirestore(oldPoem.audioId,oldPoem.audioPath);
+      if(uploadedAudio && oldPoem?.audioId){
+        await deleteMediaFromFirestore(oldPoem.audioId);
       }
     }else{
       await addDoc(poemsCollection,{
@@ -1455,7 +1441,7 @@ async function savePoem(){
     const message = error?.code === "permission-denied"
       ? "Firestore denied the save. Deploy the Poetry Firestore rules and try again."
       : error?.code === "storage/unauthorized"
-        ? "Firebase Storage denied the audio upload. Deploy the Poetry Storage rules and check that Storage is enabled for this project."
+        ? "Legacy Firebase Storage audio could not be accessed."
         : (error?.message || "Unknown error while saving.");
 
     showToast(`Could not save: ${message}`);
@@ -1511,7 +1497,7 @@ async function deleteCurrent(){
 
   try{
     await deleteDoc(doc(db,"poems",p.id));
-    if(p.audioId || p.audioPath) await deleteMediaFromFirestore(p.audioId,p.audioPath);
+    if(p.audioId) await deleteMediaFromFirestore(p.audioId);
 
     await loadPoems();
 
