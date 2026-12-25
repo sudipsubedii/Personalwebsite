@@ -36,7 +36,7 @@ The rule files are deliberately separate because each Firebase project has its o
 
 - Art: new photos and videos are uploaded to Firebase Storage under `gallery/{uid}/...`, with resumable progress. Images are limited to 10 MB and videos to 100 MB.
 - Autobiography: new compressed photos are uploaded to Firebase Storage under `archive/{uid}/...`; the Firestore entry stores the URL and Storage path, not the image's base64 payload.
-- Poetry: audio remains in Firestore as chunks. The rules protect the `poems`, `poetryMedia`, and `poetryAudioChunks` collections.
+- Poetry: new audio uploads go directly to Firebase Storage under `poetry-audio/{uid}/...` with resumable progress. Legacy chunked Firestore recordings remain readable. The rules protect the `poems`, `poetryMedia`, and `poetryAudioChunks` collections and new Storage files.
 
 Existing Cloudinary Art items and legacy Autobiography Firestore media documents remain readable. The new Art upload workflow no longer uses the public unsigned Cloudinary upload preset.
 
