@@ -915,7 +915,7 @@ function renderPoems(){
       <div>
         <div class="poem-title">${esc(p.title || "Untitled")}</div>
         <div class="poem-meta">
-          ${esc(p.meta || "Poem")} · ${esc(formatDate(p.date))}${p.audioId ? " · audio" : ""}
+          ${esc(p.meta || "Poem")} · ${esc(formatDate(p.date))}${(p.audioId || p.audioPath || p.audioUrl) ? " · audio" : ""}
         </div>
       </div>
 
