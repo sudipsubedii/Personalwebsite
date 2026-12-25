@@ -20,14 +20,18 @@ Admin access requires both:
 
 Do not remove the verification condition from the client checks or the server rules.
 
+## Billing requirement for Firebase Storage
+
+**Important before enabling uploads:** all three projects use the newer `.firebasestorage.app` default bucket format. Cloud Storage for Firebase requires the pay-as-you-go Blaze plan; this requirement also applies to default buckets and has been in effect since February 3, 2026. The Blaze plan includes no-cost usage where eligible, but usage beyond applicable allowances can be billed. Review each project's region and usage, and set budget alerts before enabling Storage across all three projects. See the [official Firebase Storage billing FAQ](https://firebase.google.com/docs/storage/faqs-storage-changes-announced-sept-2024).
+
 ## Deploy the project-specific Security Rules
 
 Run these commands from the repository root with the Firebase CLI authenticated to the correct Google account:
 
 ```bash
-firebase deploy --only firestore:rules,storage --project story-of-shutterbug --config firebase.story-of-shutterbug.json
-firebase deploy --only firestore:rules,storage --project life-of-an-earthian --config firebase.life-of-an-earthian.json
-firebase deploy --only firestore:rules --project sudip-in-words --config firebase.sudip-in-words.json
+firebase deploy --only firestore,storage --project story-of-shutterbug --config firebase.story-of-shutterbug.json
+firebase deploy --only firestore,storage --project life-of-an-earthian --config firebase.life-of-an-earthian.json
+firebase deploy --only firestore --project sudip-in-words --config firebase.sudip-in-words.json
 ```
 
 The rule files are deliberately separate because each Firebase project has its own database and Storage bucket. Deploying rules in one project does not change the other projects.
