@@ -2692,6 +2692,17 @@
         showToast('Could not load cloud archive.');
       }
       renderSection(activeSection);
+      if (new URLSearchParams(window.location.search).get('admin') === '1') {
+        const cleanUrl = new URL(window.location.href);
+        cleanUrl.searchParams.delete('admin');
+        history.replaceState(null, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+        if (adminOpen) {
+          const composer = entriesEl.querySelector('.admin-form-card, .timeline-admin-form, form[data-admin-form]');
+          (composer || entriesEl).scrollIntoView({behavior:'smooth', block:'center'});
+        } else {
+          openAdminModal();
+        }
+      }
     });
 
     renderProfileCard();
@@ -2700,14 +2711,8 @@
     const initialRouteSection = normalizeSectionRoute(routeSectionFromHash());
     activeSection = initialRouteSection;
     appState.activeSection = initialRouteSection;
-    const adminLoginRequested = new URLSearchParams(window.location.search).get('admin') === '1';
-    if (window.location.hash === '#/admin' || adminLoginRequested) {
+    if (window.location.hash === '#/admin') {
       openAdminModal();
-      if (adminLoginRequested) {
-        const cleanUrl = new URL(window.location.href);
-        cleanUrl.searchParams.delete('admin');
-        history.replaceState(null, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
-      }
     } else {
       syncSectionRoute(initialRouteSection);
       renderSection(initialRouteSection);
