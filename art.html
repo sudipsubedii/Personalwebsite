@@ -1982,6 +1982,7 @@ const adminSession = createUidAdminAuth(auth,ADMIN_UID,({user,isAdmin,error})=>{
   updateAdminControl();
 
   if(isAdmin){
+    privateAdminRequested = false;
     closeAuth();
     openAdmin();
   }else{
