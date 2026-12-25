@@ -2726,7 +2726,8 @@
         const composer = entriesEl.querySelector('.admin-form-card, .timeline-admin-form, form[data-admin-form]');
         (composer || entriesEl).scrollIntoView({behavior:'smooth', block:'center'});
       } else {
-        closeAdminModal();
+        // Do not close a deliberately opened login modal when Firebase finishes
+        // restoring an anonymous visitor session.
         if (privateAdminRequested) {
           privateAdminRequested = false;
           openAdminModal();
@@ -2747,6 +2748,13 @@
     } else {
       syncSectionRoute(initialRouteSection);
       renderSection(initialRouteSection);
+    }
+
+    // Open the private login immediately; do not wait for Firestore reads or
+    // Firebase's asynchronous initial-auth callback to finish.
+    if (privateAdminRequested) {
+      privateAdminRequested = false;
+      openAdminModal();
     }
 
     setTimeout(()=>{
