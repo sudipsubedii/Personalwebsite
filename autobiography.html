@@ -549,6 +549,7 @@
       <p class="mt-2 text-sm text-zinc-600 dark:text-zinc-300">Use the admin account to unlock the editor.</p>
       <input id="adminEmailInput" type="email" autocomplete="username" placeholder="Admin email" class="mt-5 w-full rounded-2xl border border-zinc-200 bg-white px-4 py-3 text-sm outline-none transition placeholder:text-zinc-400 focus:border-zinc-400 focus:ring-4 focus:ring-zinc-200/60 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50 dark:focus:border-zinc-500 dark:focus:ring-zinc-800/60" />
       <input id="adminPasswordInput" type="password" autocomplete="current-password" placeholder="Password" class="mt-3 w-full rounded-2xl border border-zinc-200 bg-white px-4 py-3 text-sm outline-none transition placeholder:text-zinc-400 focus:border-zinc-400 focus:ring-4 focus:ring-zinc-200/60 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50 dark:focus:border-zinc-500 dark:focus:ring-zinc-800/60" />
+      <button id="googleAdminBtn" type="button" class="mt-3 w-full rounded-2xl border border-zinc-200 bg-white px-4 py-3 text-sm font-semibold text-zinc-800 shadow-sm transition hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800">Continue with Google</button>
       <div id="adminAuthMsg" class="mt-3 min-h-4 text-xs text-red-600 dark:text-red-400" aria-live="polite"></div>
       <div class="mt-5 flex justify-end gap-2">
         <button id="cancelAdminBtn" class="rounded-full border border-zinc-200 bg-white px-4 py-2 text-sm font-medium text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100">Cancel sign-in</button>
@@ -565,6 +566,8 @@
     import {
       getAuth,
       signInWithEmailAndPassword,
+      GoogleAuthProvider,
+      signInWithPopup,
       sendEmailVerification,
       signOut,
       onAuthStateChanged
@@ -582,8 +585,6 @@
     import {
       getStorage,
       ref as storageRef,
-      uploadBytesResumable,
-      getDownloadURL,
       deleteObject
     } from "https://www.gstatic.com/firebasejs/12.17.0/firebase-storage.js";
 
@@ -599,6 +600,9 @@
 
     // Only this verified Firebase email is permitted to administer the archive.
     const ADMIN_EMAIL = 'sudipsubedi1024@gmail.com';
+    const CLOUDINARY_CLOUD_NAME = 'wv41qjvs';
+    const CLOUDINARY_UPLOAD_PRESET = 'story_of_shutterbug_upload';
+    const CLOUDINARY_UPLOAD_URL = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/auto/upload`;
     const MOVIE_POSTER_WORKER_URL = 'https://life-earthian-tmdb.sudipsubedi1024.workers.dev/movie';
     const firebaseApp = initializeApp(firebaseConfig);
     const auth = getAuth(firebaseApp);
@@ -918,21 +922,9 @@
 
     async function uploadPhotoToFirestore(photo, sectionId, entryId, photoIndex, onProgress = () => {}) {
       if (!photo?.src) return null;
-
-      if (photo.mediaId) {
-        return { mediaId: photo.mediaId, alt: photo.alt || '' };
-      }
-
-      if (/^https?:\/\//i.test(photo.src) || String(photo.src || '').startsWith('gs://')) {
-        return {
-          src: photo.src,
-          alt: photo.alt || '',
-          storagePath: photo.storagePath || '',
-          downloadURL: photo.downloadURL || photo.src,
-          contentType: photo.contentType || 'image/jpeg',
-          size: Number(photo.size) || 0,
-          createdAt: photo.createdAt || Date.now()
-        };
+      if (photo.mediaId) return { mediaId: photo.mediaId, alt: photo.alt || '' };
+      if (/^https?:\/\//i.test(photo.src)) {
+        return { src: photo.src, alt: photo.alt || '', cloudinaryPublicId: photo.cloudinaryPublicId || '' };
       }
 
       const user = auth.currentUser;
@@ -940,50 +932,39 @@
         throw new Error('Verified administrator authentication is required before uploading photos.');
       }
 
-      // New photos go to Firebase Storage, not into Firestore documents.
       const response = await fetch(photo.src);
       if (!response.ok) throw new Error('Could not prepare the selected photo for upload.');
       const blob = await response.blob();
-      if (!blob.type.startsWith('image/')) {
-        throw new Error('Only image files can be uploaded to this archive.');
-      }
+      if (!blob.type.startsWith('image/')) throw new Error('Only image files can be uploaded to this archive.');
 
       const safeEntryId = String(entryId || Date.now()).replace(/[^A-Za-z0-9_-]/g, '-').slice(0, 80);
-      const extension = blob.type === 'image/png' ? 'png' : blob.type === 'image/webp' ? 'webp' : 'jpg';
-      const path = `archive/${user.uid}/${sectionId}/${safeEntryId}/${Date.now()}-${photoIndex}.${extension}`;
-      const fileRef = storageRef(storage, path);
-      const task = uploadBytesResumable(fileRef, blob, {
-        contentType: blob.type,
-        customMetadata: {
-          ownerUid: user.uid,
-          ownerEmail: ADMIN_EMAIL,
-          sectionId,
-          entryId: safeEntryId
-        }
+      const filename = `${safeEntryId}-photo-${Number(photoIndex) + 1}.jpg`;
+      const form = new FormData();
+      form.append('file', blob, filename);
+      form.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
+
+      const cloudinaryResult = await new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', CLOUDINARY_UPLOAD_URL, true);
+        xhr.upload.onprogress = (event) => {
+          if (event.lengthComputable) onProgress(Math.round((event.loaded / event.total) * 100));
+        };
+        xhr.onload = () => {
+          let data = {};
+          try { data = JSON.parse(xhr.responseText || '{}'); } catch {}
+          if (xhr.status >= 200 && xhr.status < 300 && data.secure_url) resolve(data);
+          else reject(new Error(data?.error?.message || `Cloudinary returned HTTP ${xhr.status}.`));
+        };
+        xhr.onerror = () => reject(new Error('Network error while uploading photo to Cloudinary.'));
+        xhr.send(form);
       });
 
-      let snapshot;
-      try {
-        snapshot = await new Promise((resolve, reject) => {
-          task.on('state_changed', state => {
-            const percent = state.totalBytes
-              ? Math.round((state.bytesTransferred / state.totalBytes) * 100)
-              : 0;
-            onProgress(percent);
-          }, reject, () => resolve(task.snapshot));
-        });
-      } catch (error) {
-        throw wrapFirebaseWriteError('Firebase Storage photo upload', error);
-      }
-
-      const downloadURL = await getDownloadURL(snapshot.ref);
       return {
-        src: downloadURL,
-        downloadURL,
-        storagePath: path,
+        src: cloudinaryResult.secure_url,
         alt: photo.alt || '',
+        cloudinaryPublicId: cloudinaryResult.public_id || '',
         contentType: blob.type,
-        size: blob.size,
+        size: Number(cloudinaryResult.bytes) || blob.size,
         createdAt: Date.now()
       };
     }
@@ -2597,6 +2578,30 @@
         showToast('Could not lock admin');
       }
     });
+    document.getElementById('googleAdminBtn').addEventListener('click', async () => {
+      const button = document.getElementById('googleAdminBtn');
+      button.disabled = true;
+      if (adminAuthMsg) adminAuthMsg.textContent = 'Opening Google sign-in…';
+      try {
+        const provider = new GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: 'select_account', login_hint: ADMIN_EMAIL });
+        const credential = await signInWithPopup(auth, provider);
+        await credential.user.reload();
+        await credential.user.getIdToken(true);
+        if (!isCurrentUserAdmin()) {
+          await signOut(auth);
+          if (adminAuthMsg) adminAuthMsg.textContent = `Access is restricted to ${ADMIN_EMAIL}.`;
+          return;
+        }
+        closeAdminModal();
+      } catch (error) {
+        console.error('Google admin sign-in failed:', error);
+        if (adminAuthMsg) adminAuthMsg.textContent = error?.message || 'Google sign-in failed.';
+      } finally {
+        button.disabled = false;
+      }
+    });
+
     unlockAdminBtn.addEventListener('click', async ()=>{
       const email = String(adminEmailInput?.value || '').trim();
       const password = String(adminPasswordInput?.value || '');
