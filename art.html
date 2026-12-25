@@ -209,9 +209,6 @@ h1{font-size:clamp(40px,6vw,88px);line-height:.94;font-weight:900;letter-spacing
   border:1px solid var(--border);font-size:13px;font-weight:800;padding:0 14px;
 }
 .auth-status{min-height:18px;margin-top:10px;font-size:12px;font-weight:700;color:var(--muted)}
-.auth-google{width:100%;min-height:44px;margin-top:10px;border-radius:14px;background:var(--bg);color:var(--text);border:1px solid var(--border);font-size:13px;font-weight:850}
-.auth-google:hover{border-color:rgba(127,127,127,.7);transform:translateY(-1px)}
-.auth-google:disabled{opacity:.55;cursor:wait}
 .auth-close{
   width:38px;height:38px;border-radius:50%;background:var(--bg);
   color:var(--text);border:1px solid var(--border);display:grid;place-items:center;
@@ -494,7 +491,6 @@ h1{font-size:clamp(40px,6vw,88px);line-height:.94;font-weight:900;letter-spacing
         <button type="button" class="auth-secondary" id="authCancel">Cancel</button>
         <button type="submit" class="auth-submit" id="authSubmit">Sign in</button>
       </div>
-      <button type="button" class="auth-google" id="authGoogleBtn">Continue with Google</button>
       <div class="auth-status" id="authStatus"></div>
     </form>
   </div>
@@ -571,8 +567,8 @@ h1{font-size:clamp(40px,6vw,88px);line-height:.94;font-weight:900;letter-spacing
         <p>Choose one photo or video, give it a title, select its category, and optionally add a short description.</p>
       </div>
       <div style="display:flex;align-items:center;gap:8px">
-        <button class="admin-secondary admin-lock-button" id="adminLockBtn" type="button" title="Lock admin">
-          Lock
+        <button class="admin-secondary admin-lock-button" id="adminLockBtn" type="button" title="Log out of admin">
+          Log out
         </button>
         <button class="admin-close" id="adminClose" aria-label="Close admin upload">×</button>
       </div>
@@ -618,8 +614,7 @@ h1{font-size:clamp(40px,6vw,88px);line-height:.94;font-weight:900;letter-spacing
       <div class="admin-status" id="adminStatus"></div>
 
       <div class="admin-note">
-        <strong>Current stage:</strong> Firebase Authentication is connected.
-        Only a Firebase-authenticated user can open this uploader. The next stage is to persist the uploaded metadata in Firestore.
+        <strong>Administrator access:</strong> this dashboard is available only to the configured Firebase UID. Firestore Security Rules enforce the same UID restriction for gallery changes.
       </div>
     </form>
   </div>
@@ -716,17 +711,8 @@ h1{font-size:clamp(40px,6vw,88px);line-height:.94;font-weight:900;letter-spacing
 </div>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
-import {
-  getAuth,
-  browserLocalPersistence,
-  setPersistence,
-  signInWithEmailAndPassword,
-  GoogleAuthProvider,
-  signInWithPopup,
-  sendEmailVerification,
-  onAuthStateChanged,
-  signOut
-} from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
+import { getAuth } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
+import { createUidAdminAuth } from "./shared-admin.js";
 import {
   getFirestore,
   collection,
@@ -751,7 +737,9 @@ const firebaseConfig = {
 const firebaseApp = initializeApp(firebaseConfig);
 const auth = getAuth(firebaseApp);
 const db = getFirestore(firebaseApp);
-const ADMIN_EMAIL = "sudipsubedi1024@gmail.com";
+// Replace this UID only if the designated admin account is recreated in Firebase.
+const ADMIN_UID = "tKMN9HAadZXu92p3xxvRbzdjpYj2";
+const ADMIN_EMAIL = "sudipsubedi1024@gmail.com"; // login convenience; UID is the authority.
 const CLOUDINARY_CLOUD_NAME = "wv41qjvs";
 const CLOUDINARY_UPLOAD_PRESET = "story_of_shutterbug_upload";
 const CLOUDINARY_UPLOAD_URL = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/auto/upload`;
@@ -825,11 +813,7 @@ function isImageFile(file){
 }
 
 function isAdminUser(user){
-  return Boolean(
-    user &&
-    String(user.email || "").trim().toLowerCase() === ADMIN_EMAIL &&
-    user.emailVerified === true
-  );
+  return Boolean(user && user.uid === ADMIN_UID);
 }
 
 function normalizeFirestoreItem(snapshot){
@@ -1861,53 +1845,21 @@ try {
   if(savedTheme) body.setAttribute("data-theme", savedTheme);
 } catch {}
 
-// ─── ADMIN LOCK STATE ────────────────────────────────────────────────────────────
-const ADMIN_LOCK_KEY = "sos_admin_locked";
-
+// ─── UID-RESTRICTED ADMIN SESSION ─────────────────────────────────────────────
 function isAdminLocked(){
-  try { return localStorage.getItem(ADMIN_LOCK_KEY) === "1"; }
-  catch { return false; }
-}
-
-function setAdminLocked(locked){
-  try {
-    if(locked) localStorage.setItem(ADMIN_LOCK_KEY,"1");
-    else localStorage.removeItem(ADMIN_LOCK_KEY);
-  } catch {}
-
-  adminVerified = Boolean(currentUser && isAdminUser(currentUser) && !locked);
-  updateAdminControl();
-
-  if(locked){
-    closeAdmin();
-    closeDeleteDialog();
-  }
-  updateInfoPanel(currentViewerItem());
+  return !(currentUser && adminVerified && isAdminUser(currentUser));
 }
 
 function updateAdminControl(){
-  const authorized = !isAdminLocked() && adminVerified && isAdminUser(currentUser);
-  const locked = !authorized;
+  const authorized = Boolean(currentUser && adminVerified && isAdminUser(currentUser));
   adminLaunch.style.display = authorized ? "" : "none";
   adminLaunchLabel.textContent = "Upload";
-  adminLaunch.classList.toggle("is-locked", locked);
-  adminLaunch.title = locked ? "Sign in as administrator" : "Open upload tools";
-  adminLaunch.setAttribute("aria-label", locked ? "Sign in as administrator" : "Open upload tools");
-
-  if(locked){
-    adminStateIcon.innerHTML = `
-      <rect x="5" y="10" width="14" height="10" rx="2"></rect>
-      <path d="M8 10V7a4 4 0 0 1 8 0v3"></path>
-    `;
-  }else{
-    adminStateIcon.innerHTML = `
-      <rect x="5" y="10" width="14" height="10" rx="2"></rect>
-      <path d="M8 10V7a4 4 0 0 1 8 0"></path>
-    `;
-  }
+  adminLaunch.classList.toggle("is-locked", !authorized);
+  adminLaunch.title = "Open upload dashboard";
+  adminLaunch.setAttribute("aria-label", "Open upload dashboard");
 
   if(adminLockBtn){
-    adminLockBtn.style.display = adminVerified && isAdminUser(currentUser) ? "inline-flex" : "none";
+    adminLockBtn.style.display = authorized ? "inline-flex" : "none";
   }
 }
 
@@ -1924,7 +1876,7 @@ function openAuth(message="", mode="login"){
   document.getElementById("authTitle").textContent =
     mode === "unlock" ? "Unlock Admin" : "Admin Login";
   authOverlay.querySelector(".auth-head p").textContent =
-    "Use the authorised Google account once. This browser will remember your admin session.";
+    "Sign in with the designated Firebase administrator email and password.";
   authSubmit.textContent = mode === "unlock" ? "Unlock" : "Sign in";
   authOverlay.classList.add("open");
   authOverlay.setAttribute("aria-hidden","false");
@@ -1968,8 +1920,16 @@ function closeAdmin(){
 }
 
 adminLaunch.addEventListener("click", openAdmin);
-adminLockBtn.addEventListener("click", () => {
-  setAdminLocked(true);
+adminLockBtn.addEventListener("click", async () => {
+  adminLockBtn.disabled = true;
+  try {
+    await adminSession.logout();
+  } catch (error) {
+    console.error("Admin logout failed:", error);
+    adminStatus.textContent = error?.message || "Could not log out.";
+  } finally {
+    adminLockBtn.disabled = false;
+  }
 });
 
 adminClose.addEventListener("click", closeAdmin);
@@ -1979,133 +1939,60 @@ authCancel.addEventListener("click", closeAuth);
 authOverlay.addEventListener("click", event => { if(event.target === authOverlay) closeAuth(); });
 adminOverlay.addEventListener("click", event => { if(event.target === adminOverlay) closeAdmin(); });
 
-document.getElementById("authGoogleBtn").addEventListener("click", async () => {
-  const button = document.getElementById("authGoogleBtn");
-  button.disabled = true;
-  authStatus.textContent = "Opening Google sign-in…";
-  try {
-    await setPersistence(auth, browserLocalPersistence);
-    const provider = new GoogleAuthProvider();
-    provider.setCustomParameters({ login_hint: ADMIN_EMAIL });
-    const credential = await signInWithPopup(auth, provider);
-    await credential.user.reload();
-    await credential.user.getIdToken(true);
-    const user = auth.currentUser || credential.user;
-    if (!isAdminUser(user)) {
-      await signOut(auth);
-      currentUser = null;
-      adminVerified = false;
-      updateAdminControl();
-      authStatus.textContent = `Access is restricted to the verified administrator: ${ADMIN_EMAIL}.`;
-      return;
-    }
-    currentUser = user;
-    adminVerified = true;
-    setAdminLocked(false);
-    closeAuth();
-    updateAdminControl();
-    openAdmin();
-  } catch (error) {
-    console.error("Google admin sign-in failed:", error);
-    authStatus.textContent = error?.code === "auth/popup-closed-by-user"
-      ? "Google sign-in was cancelled."
-      : error?.message || "Google sign-in failed.";
-  } finally {
-    button.disabled = false;
-  }
-});
-
 authForm.addEventListener("submit", async event => {
   event.preventDefault();
 
   const email = authEmail.value.trim();
   const password = authPassword.value;
-
   if(!email || !password){
-    authStatus.textContent = "Enter both email and password.";
+    authStatus.textContent = "Enter your Firebase administrator email and password.";
     return;
   }
 
   authSubmit.disabled = true;
-  authStatus.textContent = authMode === "unlock" ? "Unlocking…" : "Signing in…";
+  authStatus.textContent = "Verifying administrator UID…";
 
-  try{
-    await setPersistence(auth, browserLocalPersistence);
-    const credential = await signInWithEmailAndPassword(auth, ADMIN_EMAIL, password);
-    const user = credential.user;
-    await user.reload();
-    if(!user.emailVerified){
-      await sendEmailVerification(user);
-      await signOut(auth);
-      throw new Error("A verification link was sent to the administrator email. Verify it, then sign in again.");
-    }
-    await user.getIdToken(true);
-
-    if(!isAdminUser(auth.currentUser || user)){
-      await signOut(auth);
-      throw new Error("This Firebase account is not authorized for admin access.");
-    }
-
-    currentUser = auth.currentUser || user;
+  try {
+    const user = await adminSession.signIn(email,password);
+    currentUser = user;
     adminVerified = true;
-    setAdminLocked(false);
-
     closeAuth();
     updateAdminControl();
     openAdmin();
-  }catch(error){
-    console.error("Firebase sign-in error:", error);
-    const code = error?.code || "";
-    authStatus.textContent =
-      code.includes("invalid-credential") ? "Incorrect email or password." :
-      code.includes("too-many-requests") ? "Too many attempts. Try again later." :
-      code.includes("user-disabled") ? "This Firebase account has been disabled." :
-      error?.message || "Could not sign in.";
-  }finally{
+  } catch (error) {
+    console.error("Firebase admin sign-in failed:",error);
+    authStatus.textContent = error?.code === "auth/invalid-credential"
+      ? "Incorrect email or password."
+      : error?.message || "Could not sign in.";
+  } finally {
     authSubmit.disabled = false;
   }
 });
 
-onAuthStateChanged(auth, async user => {
-  if(user){
-    try{
-      await user.reload();
-      await user.getIdToken(true);
-    }catch(error){
-      console.error("Could not refresh Firebase admin identity:",error);
-    }
-  }
+let privateAdminRequested = new URLSearchParams(window.location.search).has("admin");
+if(privateAdminRequested){
+  const cleanUrl = new URL(window.location.href);
+  cleanUrl.searchParams.delete("admin");
+  history.replaceState(null,"",cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+}
 
-  const activeUser = auth.currentUser || null;
-  currentUser = activeUser;
+const adminSession = createUidAdminAuth(auth,ADMIN_UID,({user,isAdmin,error})=>{
+  currentUser = isAdmin ? user : null;
+  adminVerified = Boolean(isAdmin);
+  updateAdminControl();
 
-  if(activeUser && isAdminUser(activeUser)){
-    adminVerified = !isAdminLocked();
-    updateAdminControl();
-
-    if(!adminVerified && adminOverlay.classList.contains("open")){
-      closeAdmin();
-    }
-  }else if(activeUser){
-    adminVerified = false;
-    updateAdminControl();
-    if(adminOverlay.classList.contains("open")) closeAdmin();
-    signOut(auth).catch(err => console.error("Unauthorized sign-out failed:", err));
+  if(isAdmin){
+    closeAuth();
+    openAdmin();
   }else{
-    adminVerified = false;
-    updateAdminControl();
-    if(adminOverlay.classList.contains("open")) closeAdmin();
+    closeAdmin();
+    if(privateAdminRequested){
+      privateAdminRequested = false;
+      openAuth(error?.message || "");
+    }
   }
 
   updateInfoPanel(currentViewerItem());
-
-  if(new URLSearchParams(window.location.search).get("admin") === "1"){
-    const url = new URL(window.location.href);
-    url.searchParams.delete("admin");
-    history.replaceState(null,"",url.pathname + url.search + url.hash);
-    if(currentUser && isAdminUser(currentUser) && adminVerified && !isAdminLocked()) openAdmin();
-    else openAuth();
-  }
 });
 
 // About popover — deliberately contains no account/email information.
@@ -2557,9 +2444,8 @@ window.addEventListener("keydown",event=>{
   const adminShortcut = (event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === "e";
   if(adminShortcut){
     event.preventDefault();
-    if(!authOverlay.classList.contains("open") && !adminOverlay.classList.contains("open")){
-      openAuth("", currentUser && isAdminUser(currentUser) ? "unlock" : "login");
-    }
+    if(currentUser && adminVerified && isAdminUser(currentUser)) openAdmin();
+    else if(!authOverlay.classList.contains("open")) openAuth();
     return;
   }
   if(authOverlay.classList.contains("open")){if(event.key==="Escape")closeAuth();return;}
