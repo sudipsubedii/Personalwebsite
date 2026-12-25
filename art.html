@@ -493,7 +493,7 @@ h1{font-size:clamp(40px,6vw,88px);line-height:.94;font-weight:900;letter-spacing
 </div>
 
 <div class="top-controls" aria-label="Site controls">
-  <button class="admin-launch" id="adminLaunch" type="button" aria-label="Open admin" title="Admin">
+  <button class="admin-launch" id="adminLaunch" type="button" aria-label="Open admin" title="Admin" style="display:none">
     <svg id="adminStateIcon" viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <rect x="5" y="10" width="14" height="10" rx="2"></rect>
       <path id="adminStateArc" d="M8 10V7a4 4 0 0 1 8 0v3"></path>
@@ -709,6 +709,8 @@ h1{font-size:clamp(40px,6vw,88px);line-height:.94;font-weight:900;letter-spacing
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
 import {
   getAuth,
+  browserLocalPersistence,
+  setPersistence,
   signInWithEmailAndPassword,
   GoogleAuthProvider,
   signInWithPopup,
@@ -1875,8 +1877,10 @@ function setAdminLocked(locked){
 }
 
 function updateAdminControl(){
-  const locked = isAdminLocked() || !adminVerified || !isAdminUser(currentUser);
-  adminLaunchLabel.textContent = locked ? "Admin" : "Upload";
+  const authorized = !isAdminLocked() && adminVerified && isAdminUser(currentUser);
+  const locked = !authorized;
+  adminLaunch.style.display = authorized ? "" : "none";
+  adminLaunchLabel.textContent = "Upload";
   adminLaunch.classList.toggle("is-locked", locked);
   adminLaunch.title = locked ? "Sign in as administrator" : "Open upload tools";
   adminLaunch.setAttribute("aria-label", locked ? "Sign in as administrator" : "Open upload tools");
@@ -1911,9 +1915,7 @@ function openAuth(message="", mode="login"){
   document.getElementById("authTitle").textContent =
     mode === "unlock" ? "Unlock Admin" : "Admin Login";
   authOverlay.querySelector(".auth-head p").textContent =
-    mode === "unlock"
-      ? "Enter your Gmail and password to unlock admin controls."
-      : "Enter the administrator Gmail and password.";
+    "Use the authorised Google account once. This browser will remember your admin session.";
   authSubmit.textContent = mode === "unlock" ? "Unlock" : "Sign in";
   authOverlay.classList.add("open");
   authOverlay.setAttribute("aria-hidden","false");
@@ -1973,8 +1975,9 @@ document.getElementById("authGoogleBtn").addEventListener("click", async () => {
   button.disabled = true;
   authStatus.textContent = "Opening Google sign-in…";
   try {
+    await setPersistence(auth, browserLocalPersistence);
     const provider = new GoogleAuthProvider();
-    provider.setCustomParameters({ prompt: "select_account", login_hint: ADMIN_EMAIL });
+    provider.setCustomParameters({ login_hint: ADMIN_EMAIL });
     const credential = await signInWithPopup(auth, provider);
     await credential.user.reload();
     await credential.user.getIdToken(true);
@@ -2018,6 +2021,7 @@ authForm.addEventListener("submit", async event => {
   authStatus.textContent = authMode === "unlock" ? "Unlocking…" : "Signing in…";
 
   try{
+    await setPersistence(auth, browserLocalPersistence);
     const credential = await signInWithEmailAndPassword(auth, ADMIN_EMAIL, password);
     const user = credential.user;
     await user.reload();
@@ -2532,7 +2536,18 @@ deleteConfirm.addEventListener("click",async()=>{
     deleteConfirm.textContent="Delete";
   }
 });
-window.addEventListener("keydown",event=>{if(authOverlay.classList.contains("open")){if(event.key==="Escape")closeAuth();return;}if(adminOverlay.classList.contains("open")){if(event.key==="Escape")closeAdmin();return;}if(!modal.classList.contains("open"))return;if(event.key==="Escape")closeModal();else if(event.key==="ArrowLeft")moveViewer(-1);else if(event.key==="ArrowRight")moveViewer(1);else if(event.key.toLowerCase()==="i")infoBtn.click();else if(event.key.toLowerCase()==="f")fullscreenBtn.click();else if(event.key==="Delete"&&!deleteBtn.disabled)deleteBtn.click();else if(event.key==="0")fitCurrentImage();else if(event.key==="1")actualSizeCurrentImage();else if(event.key==="+"||event.key==="=")zoomCurrentImage(1.15);else if(event.key==="-"||event.key==="_")zoomCurrentImage(1/1.15);});
+window.addEventListener("keydown",event=>{
+  const adminShortcut = (event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === "e";
+  if(adminShortcut){
+    event.preventDefault();
+    if(!authOverlay.classList.contains("open") && !adminOverlay.classList.contains("open")){
+      openAuth("", currentUser && isAdminUser(currentUser) ? "unlock" : "login");
+    }
+    return;
+  }
+  if(authOverlay.classList.contains("open")){if(event.key==="Escape")closeAuth();return;}
+  if(adminOverlay.classList.contains("open")){if(event.key==="Escape")closeAdmin();return;}
+  if(!modal.classList.contains("open"))return;if(event.key==="Escape")closeModal();else if(event.key==="ArrowLeft")moveViewer(-1);else if(event.key==="ArrowRight")moveViewer(1);else if(event.key.toLowerCase()==="i")infoBtn.click();else if(event.key.toLowerCase()==="f")fullscreenBtn.click();else if(event.key==="Delete"&&!deleteBtn.disabled)deleteBtn.click();else if(event.key==="0")fitCurrentImage();else if(event.key==="1")actualSizeCurrentImage();else if(event.key==="+"||event.key==="=")zoomCurrentImage(1.15);else if(event.key==="-"||event.key==="_")zoomCurrentImage(1/1.15);});
 window.addEventListener("scroll",() => {
   followRail?.classList.toggle("hide",window.scrollY > 170);
 },{passive:true});
