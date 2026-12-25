@@ -534,7 +534,7 @@ textarea.field{min-height:120px;resize:vertical}
   <div class="admin-actions">
     <button class="action-btn" id="savePoemBtn">Save Poem</button>
     <button class="action-btn" id="clearPoemBtn">Clear Fields</button>
-    <button class="action-btn" id="lockAdminBtn">Lock Admin</button>
+    <button class="action-btn" id="lockAdminBtn">Log out</button>
   </div>
   <div class="small-note">Uploads and edits are protected by Firebase Authentication and Firestore Security Rules.</div>
 </div>
@@ -601,10 +601,9 @@ textarea.field{min-height:120px;resize:vertical}
 <div class="modal" id="adminModal" aria-hidden="true">
   <div class="modal-card">
     <div class="modal-title">Admin Login</div>
-    <div class="modal-text">Sign in with your administrator Google account or password to unlock editing and deletion tools.</div>
-    <input class="field" id="adminEmailInput" type="email" placeholder="Admin email" autocomplete="username" />
+    <div class="modal-text">Sign in with the designated Firebase administrator email and password.</div>
+    <input class="field" id="adminEmailInput" type="email" placeholder="Admin email" autocomplete="username" readonly />
     <input class="field" id="adminPasswordInput" type="password" placeholder="Password" autocomplete="current-password" />
-    <button class="modal-btn" id="googleAdminBtn" type="button" style="width:100%;margin-top:10px;">Continue with Google</button>
     <div class="modal-row">
       <button class="modal-btn" id="cancelAdminBtn">Cancel</button>
       <button class="modal-btn" id="unlockAdminBtn">Unlock</button>
@@ -624,22 +623,15 @@ textarea.field{min-height:120px;resize:vertical}
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
-import {
-  getAuth,
-  browserLocalPersistence,
-  setPersistence,
-  signInWithEmailAndPassword,
-  GoogleAuthProvider,
-  signInWithPopup,
-  sendEmailVerification,
-  signOut,
-  onAuthStateChanged
-} from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
+import { getAuth } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
+import { createUidAdminAuth } from "./shared-admin.js";
 import {
   getFirestore,
   collection,
   getDocs,
   getDoc,
+  query,
+  where,
   addDoc,
   updateDoc,
   deleteDoc,
@@ -651,6 +643,38 @@ import {
 } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
 
 const firebaseConfig = {
+  apiKey: "AIzaSyCjpJJ9w42f68UKbrccGqEj9nre2wh9pYQ",
+  authDomain: "story-of-shutterbug.firebaseapp.com",
+  projectId: "story-of-shutterbug",
+  messagingSenderId: "884550276222",
+  appId: "1:884550276222:web:516a67d585982f0f85b42f"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const ADMIN_UID = "tKMN9HAadZXu92p3xxvRbzdjpYj2";
+const ADMIN_EMAIL = "sudipsubedi1024@gmail.com";
+const CLOUDINARY_CLOUD_NAME = "wv41qjvs";
+const CLOUDINARY_UPLOAD_PRESET = "story_of_shutterbug_upload";
+const CLOUDINARY_UPLOAD_URL = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/auto/upload`;
+const MAX_AUDIO_UPLOAD_BYTES = 100 * 1024 * 1024;
+const adminSession = createUidAdminAuth(auth,ADMIN_UID,handleAdminSession);
+let privateAdminRequested = new URLSearchParams(window.location.search).has("admin");
+if(privateAdminRequested){
+  const cleanUrl = new URL(window.location.href);
+  cleanUrl.searchParams.delete("admin");
+  history.replaceState(null,"",cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+}
+
+function isApprovedAdmin(user){
+  return Boolean(user && user.uid === ADMIN_UID);
+}
+
+const poemsCollection = collection(db, "poems");
+const mediaCollection = collection(db, "poetryMedia");
+const AUDIO_CHUNKS_COLLECTION = "poetryAudioChunks";
+const legacyPoetryConfig = {
   apiKey: "AIzaSyADpuMDu_12p2vFbCcX45oynN_3_N04doA",
   authDomain: "sudip-in-words.firebaseapp.com",
   projectId: "sudip-in-words",
@@ -658,27 +682,67 @@ const firebaseConfig = {
   messagingSenderId: "1082229553767",
   appId: "1:1082229553767:web:bf5308d5b9e8fc058572c2"
 };
+const legacyPoetryApp = initializeApp(legacyPoetryConfig,"legacy-poetry-readonly-migration");
+const legacyPoetryDb = getFirestore(legacyPoetryApp);
+let legacyPoetryMigrationPromise = null;
 
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = getFirestore(app);
-const ADMIN_EMAIL = "sudipsubedi1024@gmail.com";
-const CLOUDINARY_CLOUD_NAME = "wv41qjvs";
-const CLOUDINARY_UPLOAD_PRESET = "story_of_shutterbug_upload";
-const CLOUDINARY_UPLOAD_URL = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/auto/upload`;
-const MAX_AUDIO_UPLOAD_BYTES = 100 * 1024 * 1024;
+async function copyLegacyCollection(collectionName){
+  const sourceSnapshot = await getDocs(collection(legacyPoetryDb,collectionName));
+  if(sourceSnapshot.empty) return 0;
 
-function isApprovedAdmin(user){
-  return Boolean(
-    user &&
-    String(user.email || "").trim().toLowerCase() === ADMIN_EMAIL &&
-    user.emailVerified === true
-  );
+  const targetQuery = collectionName === "poems"
+    ? query(collection(db,collectionName),where("published","==",true))
+    : collection(db,collectionName);
+  const targetSnapshot = await getDocs(targetQuery);
+  const existingIds = new Set(targetSnapshot.docs.map(item=>item.id));
+
+  let batch = writeBatch(db);
+  let batchCount = 0;
+  let copied = 0;
+
+  for(const sourceDoc of sourceSnapshot.docs){
+    if(existingIds.has(sourceDoc.id)) continue;
+    let data = sourceDoc.data();
+    if(collectionName === "poems"){
+      data = {
+        ...data,
+        published: true,
+        uploadedBy: ADMIN_UID,
+        migratedFrom: "sudip-in-words"
+      };
+    }
+    batch.set(doc(db,collectionName,sourceDoc.id),data);
+    batchCount++;
+    copied++;
+
+    if(batchCount >= 400){
+      await batch.commit();
+      batch = writeBatch(db);
+      batchCount = 0;
+    }
+  }
+
+  if(batchCount) await batch.commit();
+  return copied;
 }
 
-const poemsCollection = collection(db, "poems");
-const mediaCollection = collection(db, "poetryMedia");
-const AUDIO_CHUNKS_COLLECTION = "poetryAudioChunks";
+async function migrateLegacyPoetry(){
+  if(legacyPoetryMigrationPromise) return legacyPoetryMigrationPromise;
+  legacyPoetryMigrationPromise = (async()=>{
+    const result = {};
+    for(const name of ["poems","poetryMedia",AUDIO_CHUNKS_COLLECTION]){
+      result[name] = await copyLegacyCollection(name);
+    }
+    return result;
+  })();
+
+  try{
+    return await legacyPoetryMigrationPromise;
+  }catch(error){
+    legacyPoetryMigrationPromise = null;
+    throw error;
+  }
+}
 
 /*
   AUDIO STORAGE PLAN
@@ -881,7 +945,7 @@ function normalizePoem(data,id){
 
 async function loadPoems(){
   try{
-    const snapshot = await getDocs(poemsCollection);
+    const snapshot = await getDocs(query(poemsCollection,where("published","==",true)));
     const loaded = snapshot.docs
       .map(item => normalizePoem(item.data(), item.id))
       .sort((a,b)=>String(b.date).localeCompare(String(a.date)));
@@ -1028,7 +1092,7 @@ function closeReader(){
 }
 
 function refreshReaderButtons(){
-  const unlocked = adminOpen && Boolean(auth.currentUser);
+  const unlocked = adminOpen && adminSession.isAdmin(auth.currentUser);
   const hasPoems = poems.length > 0;
   prevPoemBtn.style.opacity = hasPoems ? "1" : ".5";
   nextPoemBtn.style.opacity = hasPoems ? "1" : ".5";
@@ -1061,10 +1125,11 @@ function closeInfoModal(){
 }
 
 function setAdminUI(){
-  adminToggle.style.display = adminOpen && isApprovedAdmin(auth.currentUser) ? "" : "none";
+  const authorized = adminOpen && adminSession.isAdmin(auth.currentUser);
+  adminToggle.style.display = authorized ? "" : "none";
   adminToggle.textContent = "Upload";
-  adminToggle.title = adminOpen ? "Open poem editor" : "Sign in as administrator";
-  adminPanel.classList.toggle("open",adminOpen);
+  adminToggle.title = "Open poem editor";
+  adminPanel.classList.toggle("open",authorized);
   refreshReaderButtons();
 }
 
@@ -1088,43 +1153,33 @@ async function unlockAdmin(){
   const password = adminPasswordInput.value;
 
   if(!email || !password){
-    showToast("Enter your Firebase editor email and password.");
+    showToast("Enter your Firebase administrator email and password.");
     return;
   }
 
+  const unlockButton = document.getElementById("unlockAdminBtn");
+  unlockButton.disabled = true;
   try{
-    await setPersistence(auth,browserLocalPersistence);
-    const credential = await signInWithEmailAndPassword(auth,ADMIN_EMAIL,password);
-    await credential.user.reload();
-    if(!credential.user.emailVerified){
-      await sendEmailVerification(credential.user);
-      await signOut(auth);
-      showToast("A verification link was sent. Verify the email, then sign in again.");
-      return;
-    }
-    await credential.user.getIdToken(true);
-    if(!isApprovedAdmin(auth.currentUser || credential.user)){
-      await signOut(auth);
-      showToast("This Firebase account is not authorized for admin access.");
-      return;
-    }
+    await adminSession.signIn(email,password);
     closeAdminModal();
   }catch(error){
-    console.error("Firebase login failed:", error?.code, error?.message, error);
+    console.error("Firebase UID admin login failed:",error);
     showToast(
       error?.code === "auth/invalid-credential"
-        ? "Incorrect editor email or password."
-        : `Firebase login failed: ${error?.message || "Unknown error"}`
+        ? "Incorrect administrator email or password."
+        : error?.message || "Could not sign in."
     );
+  }finally{
+    unlockButton.disabled = false;
   }
 }
 
 async function lockAdmin(){
   try{
-    await signOut(auth);
+    await adminSession.logout();
   }catch(error){
-    console.error("Sign-out failed:", error?.code, error?.message, error);
-    showToast("Could not lock the editor session.");
+    console.error("Sign-out failed:",error);
+    showToast("Could not log out of the admin session.");
   }
 }
 
@@ -1296,7 +1351,7 @@ async function compressAudioUnderLimit(file){
 async function uploadAudioToCloudinary(file){
   if(!file) return null;
   const user = auth.currentUser;
-  if(!user || !isApprovedAdmin(user)) throw new Error("Verified administrator authentication is required.");
+  if(!user || !adminSession.isAdmin(user)) throw new Error("The configured administrator UID is required.");
   if(!file.type.startsWith("audio/")) throw new Error("Choose an audio file.");
   if(file.size > MAX_AUDIO_UPLOAD_BYTES) throw new Error("Audio files must be 100 MB or smaller.");
 
@@ -1361,8 +1416,8 @@ async function deleteMediaFromFirestore(mediaId){
 }
 
 async function savePoem(){
-  if(!adminOpen || !auth.currentUser){
-    showToast("Please sign in as an editor first.");
+  if(!adminOpen || !adminSession.isAdmin(auth.currentUser)){
+    showToast("The configured administrator UID is required.");
     return;
   }
 
@@ -1388,7 +1443,9 @@ async function savePoem(){
       content,
       meta,
       date,
-      updatedAt:serverTimestamp()
+      updatedAt:serverTimestamp(),
+      published:true,
+      uploadedBy:ADMIN_UID
     };
 
     if(uploadedAudio){
@@ -1470,7 +1527,7 @@ function clearForm(){
 }
 
 function editCurrent(){
-  if(!adminOpen || !auth.currentUser || currentIndex < 0) return;
+  if(!adminOpen || !adminSession.isAdmin(auth.currentUser) || currentIndex < 0) return;
 
   const p = poems[currentIndex];
   if(!p?.id || p.id.startsWith("default-")){
@@ -1491,7 +1548,7 @@ function editCurrent(){
 }
 
 async function deleteCurrent(){
-  if(!adminOpen || !auth.currentUser || currentIndex < 0) return;
+  if(!adminOpen || !adminSession.isAdmin(auth.currentUser) || currentIndex < 0) return;
 
   const p = poems[currentIndex];
   if(!p?.id || p.id.startsWith("default-")){
@@ -1538,31 +1595,6 @@ adminToggle.addEventListener("click",()=>{
 });
 
 document.getElementById("unlockAdminBtn").addEventListener("click",unlockAdmin);
-document.getElementById("googleAdminBtn").addEventListener("click",async ()=>{
-  const button=document.getElementById("googleAdminBtn");
-  button.disabled=true;
-  showToast("Opening Google sign-in…",5000);
-  try{
-    await setPersistence(auth,browserLocalPersistence);
-    const provider=new GoogleAuthProvider();
-    provider.setCustomParameters({login_hint:ADMIN_EMAIL});
-    const credential=await signInWithPopup(auth,provider);
-    await credential.user.reload();
-    await credential.user.getIdToken(true);
-    if(!isApprovedAdmin(auth.currentUser || credential.user)){
-      await signOut(auth);
-      showToast(`Access is restricted to the verified administrator: ${ADMIN_EMAIL}.`,5000);
-      return;
-    }
-    closeAdminModal();
-    showToast("Admin access unlocked.");
-  }catch(error){
-    console.error("Google admin sign-in failed:",error);
-    showToast(error?.message || "Google sign-in failed.",5000);
-  }finally{
-    button.disabled=false;
-  }
-});
 document.getElementById("cancelAdminBtn").addEventListener("click",closeAdminModal);
 document.getElementById("savePoemBtn").addEventListener("click",savePoem);
 document.getElementById("clearPoemBtn").addEventListener("click",clearForm);
@@ -1584,7 +1616,7 @@ document.addEventListener("keydown",e=>{
   const adminShortcut=(e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase()==="e";
   if(adminShortcut){
     e.preventDefault();
-    if(adminOpen && auth.currentUser && isApprovedAdmin(auth.currentUser)){
+    if(adminOpen && adminSession.isAdmin(auth.currentUser)){
       adminPanel.scrollIntoView({behavior:"smooth",block:"start"});
       poemTitleInput.focus({preventScroll:true});
     }else{
@@ -1616,42 +1648,39 @@ reader.addEventListener("touchend",e=>{
   if(Math.abs(delta) > 40) delta < 0 ? go(1) : go(-1);
 },{passive:true});
 
-onAuthStateChanged(auth,async user=>{
-  if(user){
-    try{
-      await user.reload();
-      await user.getIdToken(true);
-    }catch(error){
-      console.error("Could not refresh Firebase admin identity:",error);
-    }
-  }
-
-  const activeUser = auth.currentUser || null;
-  if(activeUser && !isApprovedAdmin(activeUser)){
-    adminOpen = false;
-    setAdminUI();
-    try{ await signOut(auth); }catch(error){ console.error("Unauthorized sign-out failed:",error); }
-    clearForm();
-    showToast(`Only the verified administrator email ${ADMIN_EMAIL} can upload or edit poems.`);
-    return;
-  }
-
-  adminOpen = Boolean(activeUser && isApprovedAdmin(activeUser));
+async function handleAdminSession({user,isAdmin,error}){
+  adminOpen = Boolean(isAdmin && user && user.uid === ADMIN_UID);
   setAdminUI();
-  if(!activeUser) clearForm();
 
-  if(new URLSearchParams(window.location.search).get("admin") === "1"){
-    const cleanUrl = new URL(window.location.href);
-    cleanUrl.searchParams.delete("admin");
-    history.replaceState(null,"",cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
-    if(adminOpen){
-      adminPanel.scrollIntoView({behavior:"smooth",block:"start"});
-      poemTitleInput.focus({preventScroll:true});
-    }else{
+  if(adminOpen){
+    closeAdminModal();
+    adminPanel.classList.add("open");
+    adminToggle.style.display = "";
+    adminPanel.scrollIntoView({behavior:"smooth",block:"start"});
+
+    try{
+      const migrated = await migrateLegacyPoetry();
+      if(Object.values(migrated).some(count=>count>0)){
+        console.info("Legacy Poetry content migrated to story-of-shutterbug:",migrated);
+        showToast("Previous poems and audio data imported successfully.");
+      }
+    }catch(migrationError){
+      console.error("Legacy Poetry migration did not complete:",migrationError);
+      showToast("Admin login worked, but importing older poems failed. See console for details.");
+    }
+
+    await loadPoems();
+  }else{
+    adminOpen = false;
+    adminPanel.classList.remove("open");
+    setAdminUI();
+    if(privateAdminRequested){
+      privateAdminRequested = false;
       openAdminModal();
     }
+    if(error) console.error("Poetry admin session error:",error);
   }
-});
+}
 
 void loadPoems();
 setAdminUI();
