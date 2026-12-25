@@ -1,0 +1,27 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSiteAdmin() {
+      return request.auth != null
+        && request.auth.token.email == 'sudipsubedi1024@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    // Poems and audio are public to read. Only the verified site admin can edit.
+    match /poems/{poemId} {
+      allow read: if true;
+      allow create, update, delete: if isSiteAdmin();
+    }
+
+    match /poetryMedia/{mediaId} {
+      allow read: if true;
+      allow create, update, delete: if isSiteAdmin();
+    }
+
+    match /poetryAudioChunks/{chunkId} {
+      allow read: if true;
+      allow create, update, delete: if isSiteAdmin();
+    }
+  }
+}
