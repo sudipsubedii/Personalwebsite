@@ -3909,3 +3909,208 @@ select {
         min-height: 100vh;
     }
 }
+
+
+/* ==========================================================
+   ABOUT + SKILLS ALIGNMENT REFINEMENT
+   Keeps the original green theme, typography and components.
+   ========================================================== */
+
+/* Use one shared content grid for the About and Skills sections. */
+.about__hero {
+    grid-template-columns: minmax(0, 1.5fr) minmax(280px, .85fr);
+    align-items: center;
+    gap: clamp(1.5rem, 3.2vw, 3rem);
+    padding: clamp(1.5rem, 2.6vw, 2.25rem);
+}
+
+.about__hero-copy {
+    text-align: left;
+    align-items: flex-start;
+}
+
+.about__hero-copy > p {
+    max-width: 58ch;
+    line-height: 1.75;
+}
+
+.about__hero-image {
+    width: 100%;
+    align-items: center;
+}
+
+.about__portrait {
+    width: min(100%, 380px);
+    aspect-ratio: 4 / 5;
+    height: auto;
+    object-fit: cover;
+    object-position: center 18%;
+}
+
+.about__stats-actions {
+    align-items: flex-start;
+    gap: .9rem;
+}
+
+.about__quick-stats {
+    justify-content: flex-start;
+    gap: .65rem;
+}
+
+.about__linkedin-link {
+    align-self: flex-start;
+}
+
+.about__detail-grid {
+    gap: 1rem;
+}
+
+.about__detail-card {
+    padding: 1.35rem 1.2rem;
+}
+
+/* The Skills title now starts on the same inset line as About Me. */
+.skills .section-heading--left {
+    width: min(100% - 4rem, 1240px);
+    margin: 0 auto 2rem;
+    padding-inline: clamp(1.5rem, 2.6vw, 2.25rem);
+    text-align: left;
+}
+
+.skills .section-heading--left .section__title,
+.skills .section-heading--left .section__subtitle {
+    text-align: left;
+}
+
+.skills .section-heading--left .section__title {
+    margin-bottom: .35rem;
+    line-height: 1.15;
+}
+
+.skills .section-heading--left .section__subtitle {
+    max-width: 60ch;
+    margin-bottom: 0;
+    line-height: 1.65;
+}
+
+.skills__container {
+    width: min(100% - 4rem, 1240px);
+    margin-inline: auto;
+    column-gap: clamp(1.25rem, 3vw, 2.5rem);
+    row-gap: .75rem;
+    align-items: start;
+}
+
+.skills__content {
+    min-width: 0;
+    margin-bottom: 1rem;
+    padding: 1.15rem 1.25rem;
+    border: 1px solid rgba(123, 182, 60, .14);
+    border-radius: 1rem;
+    background: rgba(255, 255, 255, .68);
+    box-shadow: 0 10px 24px rgba(15, 23, 42, .035);
+}
+
+.skills__header {
+    gap: .25rem;
+    margin-bottom: 1.1rem;
+}
+
+.skills__title {
+    line-height: 1.35;
+}
+
+.skills__list {
+    padding-left: 2.45rem;
+}
+
+/* Match the left edge of the About action buttons to its card content. */
+.about__cta-row {
+    justify-content: flex-start;
+    padding-inline: clamp(1.5rem, 2.6vw, 2.25rem);
+    margin-top: 1.5rem;
+}
+
+/* Tablet proportions: retain two columns without squeezing the portrait. */
+@media screen and (min-width: 768px) and (max-width: 1023px) {
+    .about__hero {
+        grid-template-columns: minmax(0, 1.2fr) minmax(220px, .8fr);
+        gap: 1.25rem;
+        padding: 1.5rem;
+    }
+
+    .skills .section-heading--left,
+    .skills__container {
+        width: min(calc(100% - 3rem), 900px);
+    }
+}
+
+/* Mobile: stack the portrait and copy, but keep headings and text left-aligned. */
+@media screen and (max-width: 767px) {
+    .about__hero {
+        grid-template-columns: 1fr;
+        gap: 1.25rem;
+        padding: 1.25rem;
+        text-align: left;
+    }
+
+    .about__hero-copy {
+        align-items: flex-start;
+        text-align: left;
+    }
+
+    .about__hero-image {
+        order: -1;
+        justify-content: center;
+    }
+
+    .about__portrait {
+        width: min(100%, 320px);
+        margin-inline: auto;
+    }
+
+    .about__stats-actions {
+        align-items: flex-start;
+    }
+
+    .about__quick-stats {
+        justify-content: flex-start;
+    }
+
+    .about__linkedin-link {
+        align-self: flex-start;
+    }
+
+    .about__cta-row {
+        justify-content: flex-start;
+        padding-inline: 1.25rem;
+    }
+
+    .skills .section-heading--left,
+    .skills__container {
+        width: calc(100% - 2rem);
+    }
+
+    .skills .section-heading--left {
+        padding-inline: 0;
+        margin-bottom: 1.25rem;
+    }
+
+    .skills__content {
+        padding: 1rem;
+    }
+
+    .skills__list {
+        padding-left: 1rem;
+    }
+}
+
+@media screen and (max-width: 420px) {
+    .about__hero {
+        padding: 1rem;
+    }
+
+    .about__cta-row {
+        padding-inline: 1rem;
+    }
+}
