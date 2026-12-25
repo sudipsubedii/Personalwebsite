@@ -706,6 +706,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/12.18.0/fireba
 import {
   getAuth,
   signInWithEmailAndPassword,
+  sendEmailVerification,
   onAuthStateChanged,
   signOut
 } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
@@ -1987,11 +1988,16 @@ authForm.addEventListener("submit", async event => {
     const credential = await signInWithEmailAndPassword(auth, ADMIN_EMAIL, password);
     const user = credential.user;
     await user.reload();
+    if(!user.emailVerified){
+      await sendEmailVerification(user);
+      await signOut(auth);
+      throw new Error("A verification link was sent to the administrator email. Verify it, then sign in again.");
+    }
     await user.getIdToken(true);
 
     if(!isAdminUser(auth.currentUser || user)){
       await signOut(auth);
-      throw new Error("This email must be verified in Firebase before admin access is granted.");
+      throw new Error("This Firebase account is not authorized for admin access.");
     }
 
     currentUser = auth.currentUser || user;
