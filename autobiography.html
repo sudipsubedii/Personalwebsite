@@ -1508,8 +1508,10 @@
           adminOpen = true;
           setAdminUI();
           entriesEl.scrollIntoView({behavior:'smooth', block:'start'});
+        } else if (adminModal && !adminModal.classList.contains('hidden')) {
+          return;
         } else {
-          syncSectionRoute(activeSection);
+          openAdminModal();
         }
         return;
       }
@@ -2682,8 +2684,10 @@
           adminOpen = true;
           setAdminUI();
           entriesEl.scrollIntoView({behavior:'smooth', block:'start'});
+        } else if (adminModal && !adminModal.classList.contains('hidden')) {
+          return;
         } else {
-          syncSectionRoute(activeSection);
+          openAdminModal();
         }
         return;
       }
