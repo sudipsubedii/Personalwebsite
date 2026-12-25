@@ -10,7 +10,7 @@ All three content pages now use one active Firebase project:
 - Shared authentication module: `shared-admin.js`
 - Session persistence: Firebase browser-local persistence
 
-Admin access is based only on the exact Firebase UID. A hidden `?admin` URL opens the password login. For an authenticated administrator, the page restores the session and opens the dashboard automatically. The dashboard's Log out button ends the Firebase session. Visitors see the content without admin/login controls.
+Admin access is based only on the exact Firebase UID. Press **Ctrl+M** (or **Cmd+M** on macOS) on any of the three content pages to open the private login. After authentication, the active page opens its own upload/editor dashboard. The same browser-local Firebase session is shared across all three pages. A hidden `?admin` URL remains available as a fallback entry. The dashboard's Log out button ends the Firebase session. Visitors see the content without admin/login controls.
 
 ## Page and collection map
 
