@@ -1445,8 +1445,10 @@ async function savePoem(){
     }
 
     const message = error?.code === "permission-denied"
-      ? "Firestore denied the save. Check your Rules for poems, poetryMedia and poetryAudioChunks."
-      : (error?.message || "Unknown error while saving.");
+      ? "Firestore denied the save. Deploy the Poetry Firestore rules and try again."
+      : error?.code === "storage/unauthorized"
+        ? "Firebase Storage denied the audio upload. Deploy the Poetry Storage rules and check that Storage is enabled for this project."
+        : (error?.message || "Unknown error while saving.");
 
     showToast(`Could not save: ${message}`);
   }finally{
