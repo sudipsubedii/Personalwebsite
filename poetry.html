@@ -939,16 +939,29 @@ function normalizePoem(data,id){
     audioName:String(data.audioName || ""),
     audioBytes:Number(data.audioBytes || 0),
     audioMimeType:String(data.audioMimeType || ""),
-    audioChunkCount:Number(data.audioChunkCount || 0)
+    audioChunkCount:Number(data.audioChunkCount || 0),
+    sourceProject:data.sourceProject || "shared"
   };
 }
 
 async function loadPoems(){
   try{
     const snapshot = await getDocs(query(poemsCollection,where("published","==",true)));
-    const loaded = snapshot.docs
+    let loaded = snapshot.docs
       .map(item => normalizePoem(item.data(), item.id))
       .sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+
+    // Keep old poems visible until the one-time copy to the shared project completes.
+    if(!loaded.length){
+      try{
+        const legacySnapshot = await getDocs(collection(legacyPoetryDb,"poems"));
+        loaded = legacySnapshot.docs
+          .map(item=>normalizePoem({...item.data(),sourceProject:"legacy"},item.id))
+          .sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+      }catch(legacyError){
+        console.warn("Legacy Poetry fallback is not readable:",legacyError);
+      }
+    }
 
     poems = loaded.length
       ? loaded
@@ -1004,8 +1017,8 @@ function releaseCurrentAudio(){
   }
 }
 
-async function getAudioBytes(audioId){
-  const metaSnap = await getDoc(doc(db,"poetryMedia",audioId));
+async function getAudioBytes(audioId,sourceDb = db){
+  const metaSnap = await getDoc(doc(sourceDb,"poetryMedia",audioId));
   if(!metaSnap.exists()){
     throw new Error("Audio metadata not found.");
   }
@@ -1019,7 +1032,7 @@ async function getAudioBytes(audioId){
 
   for(let seq=0; seq<chunkCount; seq++){
     const chunkId = `${audioId}_${String(seq).padStart(4,"0")}`;
-    const snap = await getDoc(doc(db,AUDIO_CHUNKS_COLLECTION,chunkId));
+    const snap = await getDoc(doc(sourceDb,AUDIO_CHUNKS_COLLECTION,chunkId));
     if(!snap.exists()){
       console.error("MISSING AUDIO CHUNK", chunkId, `(${seq + 1} of ${chunkCount})`);
       throw new Error(`Missing audio chunk ${seq + 1} of ${chunkCount}.`);
@@ -1066,7 +1079,8 @@ async function openReader(i){
         readerAudio.src = p.audioUrl;
       }else{
         // Backward compatibility for recordings saved by the older Firestore chunk uploader.
-        const audio = await getAudioBytes(p.audioId);
+        const sourceDb = p.sourceProject === "legacy" ? legacyPoetryDb : db;
+        const audio = await getAudioBytes(p.audioId,sourceDb);
         currentAudioUrl = URL.createObjectURL(
           new Blob([audio.bytes],{type:p.audioMimeType || audio.mimeType})
         );
