@@ -731,6 +731,9 @@ async function copyLegacyCollection(collectionName){
 
 async function migrateLegacyPoetry(){
   if(legacyPoetryMigrationPromise) return legacyPoetryMigrationPromise;
+  try {
+    if(localStorage.getItem("poetry-shared-migration-v1") === "complete") return {};
+  }catch{}
   legacyPoetryMigrationPromise = (async()=>{
     const result = {};
     for(const name of ["poems","poetryMedia",AUDIO_CHUNKS_COLLECTION]){
