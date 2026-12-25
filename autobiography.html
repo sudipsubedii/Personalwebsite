@@ -479,7 +479,7 @@
             <span class="header-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"></rect><path d="M8 11V8.5A4 4 0 0 1 12 4.5A4 4 0 0 1 16 8.5V11"></path></svg></span>
             <span class="header-label">Admin</span>
           </button>
-          <button id="adminLockToggle" type="button" class="header-button hidden" aria-label="Lock admin">Lock</button>
+          <button id="adminLockToggle" type="button" class="header-button hidden" aria-label="Log out of admin">Log out</button>
           <button id="infoBtn" class="inline-flex h-11 w-11 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-700 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100" aria-label="About this archive">i</button>
           <button id="themeToggle" class="header-button h-11 w-11 p-0" aria-label="Toggle dark mode">
             <span id="themeIcon" class="header-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 0 1 11.2 3a9 9 0 1 0 9.8 9.8Z"></path></svg></span>
@@ -549,10 +549,9 @@
     <div class="w-full max-w-md rounded-[2rem] border border-zinc-200 bg-white p-6 shadow-2xl dark:border-zinc-700 dark:bg-zinc-950">
       <div class="text-xs uppercase tracking-[0.34em] text-zinc-500 dark:text-zinc-400">editor</div>
       <h3 class="mt-2 text-2xl font-semibold text-zinc-950 dark:text-zinc-50">Editor sign-in</h3>
-      <p class="mt-2 text-sm text-zinc-600 dark:text-zinc-300">Use the admin account to unlock the editor.</p>
-      <input id="adminEmailInput" type="email" autocomplete="username" placeholder="Admin email" class="mt-5 w-full rounded-2xl border border-zinc-200 bg-white px-4 py-3 text-sm outline-none transition placeholder:text-zinc-400 focus:border-zinc-400 focus:ring-4 focus:ring-zinc-200/60 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50 dark:focus:border-zinc-500 dark:focus:ring-zinc-800/60" />
+      <p class="mt-2 text-sm text-zinc-600 dark:text-zinc-300">Sign in with the designated Firebase administrator email and password.</p>
+      <input id="adminEmailInput" type="email" autocomplete="username" readonly placeholder="Admin email" class="mt-5 w-full rounded-2xl border border-zinc-200 bg-white px-4 py-3 text-sm outline-none transition placeholder:text-zinc-400 focus:border-zinc-400 focus:ring-4 focus:ring-zinc-200/60 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50 dark:focus:border-zinc-500 dark:focus:ring-zinc-800/60" />
       <input id="adminPasswordInput" type="password" autocomplete="current-password" placeholder="Password" class="mt-3 w-full rounded-2xl border border-zinc-200 bg-white px-4 py-3 text-sm outline-none transition placeholder:text-zinc-400 focus:border-zinc-400 focus:ring-4 focus:ring-zinc-200/60 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50 dark:focus:border-zinc-500 dark:focus:ring-zinc-800/60" />
-      <button id="googleAdminBtn" type="button" class="mt-3 w-full rounded-2xl border border-zinc-200 bg-white px-4 py-3 text-sm font-semibold text-zinc-800 shadow-sm transition hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800">Continue with Google</button>
       <div id="adminAuthMsg" class="mt-3 min-h-4 text-xs text-red-600 dark:text-red-400" aria-live="polite"></div>
       <div class="mt-5 flex justify-end gap-2">
         <button id="cancelAdminBtn" class="rounded-full border border-zinc-200 bg-white px-4 py-2 text-sm font-medium text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100">Cancel sign-in</button>
@@ -565,18 +564,9 @@
 
  <script type="module">
     // Firebase: browser SDK (no npm required)
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.17.0/firebase-app.js";
-    import {
-      getAuth,
-      browserLocalPersistence,
-      setPersistence,
-      signInWithEmailAndPassword,
-      GoogleAuthProvider,
-      signInWithPopup,
-      sendEmailVerification,
-      signOut,
-      onAuthStateChanged
-    } from "https://www.gstatic.com/firebasejs/12.17.0/firebase-auth.js";
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
+    import { getAuth } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
+    import { createUidAdminAuth } from "./shared-admin.js";
     import {
       getFirestore,
       collection,
@@ -586,19 +576,18 @@
       doc,
       setDoc,
       writeBatch
-    } from "https://www.gstatic.com/firebasejs/12.17.0/firebase-firestore.js";
+    } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
 
     const firebaseConfig = {
-      apiKey: "AIzaSyC7u3ivM0TFcJzDUg3QGmnKjXGLI-lcwxE",
-      authDomain: "life-of-an-earthian.firebaseapp.com",
-      databaseURL: "https://life-of-an-earthian-default-rtdb.asia-southeast1.firebasedatabase.app",
-      projectId: "life-of-an-earthian",
-      storageBucket: "life-of-an-earthian.firebasestorage.app",
-      messagingSenderId: "1004852794852",
-      appId: "1:1004852794852:web:3737a471ab11839cbda3f1"
+      apiKey: "AIzaSyCjpJJ9w42f68UKbrccGqEj9nre2wh9pYQ",
+      authDomain: "story-of-shutterbug.firebaseapp.com",
+      projectId: "story-of-shutterbug",
+      messagingSenderId: "884550276222",
+      appId: "1:884550276222:web:516a67d585982f0f85b42f"
     };
 
-    // Only this verified Firebase email is permitted to administer the archive.
+    // Admin authority is the exact Firebase UID.
+    const ADMIN_UID = "tKMN9HAadZXu92p3xxvRbzdjpYj2";
     const ADMIN_EMAIL = 'sudipsubedi1024@gmail.com';
     const CLOUDINARY_CLOUD_NAME = 'wv41qjvs';
     const CLOUDINARY_UPLOAD_PRESET = 'story_of_shutterbug_upload';
@@ -607,6 +596,24 @@
     const firebaseApp = initializeApp(firebaseConfig);
     const auth = getAuth(firebaseApp);
     const db = getFirestore(firebaseApp);
+    const legacyArchiveConfig = {
+      apiKey: "AIzaSyC7u3ivM0TFcJzDUg3QGmnKjXGLI-lcwxE",
+      authDomain: "life-of-an-earthian.firebaseapp.com",
+      databaseURL: "https://life-of-an-earthian-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "life-of-an-earthian",
+      storageBucket: "life-of-an-earthian.firebasestorage.app",
+      messagingSenderId: "1004852794852",
+      appId: "1:1004852794852:web:3737a471ab11839cbda3f1"
+    };
+    const legacyArchiveApp = initializeApp(legacyArchiveConfig, "legacy-life-earthian-readonly");
+    const legacyArchiveDb = getFirestore(legacyArchiveApp);
+    let legacyArchiveMigrationPromise = null;
+    let privateAdminRequested = new URLSearchParams(window.location.search).has("admin");
+    if (privateAdminRequested) {
+      const cleanUrl = new URL(window.location.href);
+      cleanUrl.searchParams.delete("admin");
+      history.replaceState(null, "", cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+    }
     const profileConfig = {
       initials: 'SS',
       imageUrl: '',
@@ -686,6 +693,7 @@
 
     let adminUser = null;
     let adminOpen = false;
+    const adminSession = createUidAdminAuth(auth, ADMIN_UID, handleArchiveAdminSession);
     const appState = {
       activeSection: activeSection,
       admin: {
@@ -702,11 +710,7 @@
         uid: user?.uid || null,
         email: user?.email || null,
         isSignedIn: Boolean(user),
-        isAdmin: Boolean(
-          user &&
-          String(user.email || '').trim().toLowerCase() === ADMIN_EMAIL &&
-          user.emailVerified === true
-        )
+        isAdmin: adminSession.isAdmin(user)
       };
     }
 
@@ -746,8 +750,8 @@
       } catch (error) {
         throw wrapFirebaseWriteError(`${stage} authentication`, error);
       }
-      if (!isCurrentUserAdmin() || auth.currentUser?.uid !== user.uid) {
-        throw new Error(`${stage}: sign in with the verified administrator email ${ADMIN_EMAIL}.`);
+      if (!adminSession.isAdmin(user) || auth.currentUser?.uid !== user.uid) {
+        throw new Error(`${stage}: the configured administrator UID is required.`);
       }
     }
 
@@ -908,7 +912,7 @@
     // should be allowed to write under the Firestore rules configured for this
     // project.
     const FIRESTORE_COLLECTION = 'entries';
-    const MEDIA_COLLECTION = 'media';
+    const MEDIA_COLLECTION = 'archiveMedia';
     const FIRESTORE_DOC_SAFE_LIMIT = 850000;
 
     function estimateUtf8Bytes(value) {
@@ -1055,6 +1059,8 @@
         year: Number.isFinite(Number(normalized.year)) ? Number(normalized.year) : null,
         month: Number.isFinite(Number(normalized.month)) ? Number(normalized.month) : null,
         photos: savedPhotos,
+        published: true,
+        uploadedBy: ADMIN_UID,
         updatedAt: Date.now()
       };
     }
@@ -1170,6 +1176,7 @@
         batch.set(doc(db, 'section_meta', sectionId), {
           sectionId,
           hasEntries: preparedEntries.length > 0,
+          uploadedBy: ADMIN_UID,
           updatedAt: Date.now()
         });
 
@@ -1266,6 +1273,55 @@
       return null;
     }
 
+    async function migrateLegacyArchiveFirestore() {
+      if (legacyArchiveMigrationPromise) return legacyArchiveMigrationPromise;
+
+      legacyArchiveMigrationPromise = (async () => {
+        const definitions = [
+          { source: 'entries', target: FIRESTORE_COLLECTION, decorate: (data) => ({ ...data, published: true, uploadedBy: ADMIN_UID, migratedFrom: 'life-of-an-earthian' }) },
+          { source: 'section_meta', target: 'section_meta', decorate: (data) => ({ ...data, uploadedBy: ADMIN_UID, migratedFrom: 'life-of-an-earthian' }) },
+          { source: 'media', target: MEDIA_COLLECTION, decorate: (data) => ({ ...data, uploadedBy: ADMIN_UID, migratedFrom: 'life-of-an-earthian' }) }
+        ];
+
+        const summary = {};
+        for (const definition of definitions) {
+          const sourceSnapshot = await getDocs(collection(legacyArchiveDb, definition.source));
+          const targetSnapshot = await getDocs(collection(db, definition.target));
+          const existingIds = new Set(targetSnapshot.docs.map((item) => item.id));
+          let batch = writeBatch(db);
+          let batchCount = 0;
+          let copied = 0;
+
+          for (const sourceDoc of sourceSnapshot.docs) {
+            if (existingIds.has(sourceDoc.id)) continue;
+            batch.set(
+              doc(db, definition.target, sourceDoc.id),
+              definition.decorate(sourceDoc.data())
+            );
+            batchCount += 1;
+            copied += 1;
+
+            if (batchCount >= 400) {
+              await batch.commit();
+              batch = writeBatch(db);
+              batchCount = 0;
+            }
+          }
+
+          if (batchCount) await batch.commit();
+          summary[definition.source] = { sourceCount: sourceSnapshot.size, copied };
+        }
+        return summary;
+      })();
+
+      try {
+        return await legacyArchiveMigrationPromise;
+      } catch (error) {
+        legacyArchiveMigrationPromise = null;
+        throw error;
+      }
+    }
+
     async function seedOrMigrateFirestore() {
       const [remoteEntries, remoteMeta] = await Promise.all([
         getDocs(collection(db, FIRESTORE_COLLECTION)),
@@ -1321,7 +1377,11 @@
       });
       try {
         await requireAuthenticatedAdmin(`Firestore ${FIRESTORE_COLLECTION} write`);
-        await setDoc(doc(db, FIRESTORE_COLLECTION, firestoreDocId(sectionId, payload.entryId)), payload);
+        await setDoc(doc(db, FIRESTORE_COLLECTION, firestoreDocId(sectionId, payload.entryId)), {
+          ...payload,
+          published: true,
+          uploadedBy: ADMIN_UID
+        });
       } catch (error) {
         throw wrapFirebaseWriteError(`Firestore ${FIRESTORE_COLLECTION} write`, error);
       }
@@ -1331,6 +1391,7 @@
         await setDoc(doc(db, 'section_meta', sectionId), {
           sectionId,
           hasEntries: true,
+          uploadedBy: ADMIN_UID,
           updatedAt: Date.now()
         }, { merge: true });
       } catch (error) {
@@ -1373,6 +1434,7 @@
         await setDoc(doc(db, 'section_meta', sectionId), {
           sectionId,
           hasEntries,
+          uploadedBy: ADMIN_UID,
           updatedAt: Date.now()
         }, { merge: true });
       } catch (error) {
@@ -1416,11 +1478,11 @@
       const adminState = getCurrentAdminState();
       const isAdmin = adminState.isAdmin;
       adminToggle.style.display = isAdmin ? '' : 'none';
-      adminToggle.innerHTML = `<span class="header-icon" aria-hidden="true">${getLockIconSvg(isAdmin)}</span><span class="header-label">${isAdmin ? 'Upload' : 'Admin'}</span>`;
+      adminToggle.innerHTML = `<span class="header-icon" aria-hidden="true">${getLockIconSvg(isAdmin)}</span><span class="header-label">Upload</span>`;
       adminToggle.classList.toggle('is-unlocked', isAdmin);
-      adminToggle.setAttribute('aria-label', isAdmin ? 'Open upload tools' : 'Admin login');
+      adminToggle.setAttribute('aria-label', 'Open upload dashboard');
       adminToggle.setAttribute('aria-pressed', String(isAdmin));
-      adminToggle.title = isAdmin ? 'Open upload tools' : 'Sign in as administrator';
+      adminToggle.title = 'Open upload dashboard';
       if (adminLockToggle) adminLockToggle.classList.toggle('hidden', !isAdmin);
     }
 
@@ -1442,7 +1504,13 @@
     function applyRouteFromHash() {
       const hash = (window.location.hash || '').trim();
       if (hash === '#/admin') {
-        openAdminModal();
+        if (isCurrentUserAdmin()) {
+          adminOpen = true;
+          setAdminUI();
+          entriesEl.scrollIntoView({behavior:'smooth', block:'start'});
+        } else {
+          syncSectionRoute(activeSection);
+        }
         return;
       }
       const parsed = hash.replace(/^#\/?/, '').split('/')[0].trim();
@@ -2555,7 +2623,7 @@
 
     adminLockToggle?.addEventListener('click', async ()=>{
       try {
-        await signOut(auth);
+        await adminSession.logout();
         adminUser = null;
         adminOpen = false;
         appState.admin.user = null;
@@ -2567,32 +2635,7 @@
         showToast('Could not lock admin');
       }
     });
-    document.getElementById('googleAdminBtn').addEventListener('click', async () => {
-      const button = document.getElementById('googleAdminBtn');
-      button.disabled = true;
-      if (adminAuthMsg) adminAuthMsg.textContent = 'Opening Google sign-in…';
-      try {
-        await setPersistence(auth, browserLocalPersistence);
-        const provider = new GoogleAuthProvider();
-        provider.setCustomParameters({ login_hint: ADMIN_EMAIL });
-        const credential = await signInWithPopup(auth, provider);
-        await credential.user.reload();
-        await credential.user.getIdToken(true);
-        if (!isCurrentUserAdmin()) {
-          await signOut(auth);
-          if (adminAuthMsg) adminAuthMsg.textContent = `Access is restricted to ${ADMIN_EMAIL}.`;
-          return;
-        }
-        closeAdminModal();
-      } catch (error) {
-        console.error('Google admin sign-in failed:', error);
-        if (adminAuthMsg) adminAuthMsg.textContent = error?.message || 'Google sign-in failed.';
-      } finally {
-        button.disabled = false;
-      }
-    });
-
-    unlockAdminBtn.addEventListener('click', async ()=>{
+    unlockAdminBtn.addEventListener('click', async () => {
       const email = String(adminEmailInput?.value || '').trim();
       const password = String(adminPasswordInput?.value || '');
       if (!email || !password) {
@@ -2600,28 +2643,18 @@
         return;
       }
       unlockAdminBtn.disabled = true;
-      if (adminAuthMsg) adminAuthMsg.textContent = 'Signing in…';
+      if (adminAuthMsg) adminAuthMsg.textContent = 'Verifying administrator UID…';
       try {
-        await setPersistence(auth, browserLocalPersistence);
-        const credential = await signInWithEmailAndPassword(auth, ADMIN_EMAIL, password);
-        await credential.user.reload();
-        if (!credential.user.emailVerified) {
-          await sendEmailVerification(credential.user);
-          await signOut(auth);
-          if (adminAuthMsg) adminAuthMsg.textContent = 'A verification link was sent. Verify the email, then sign in again.';
-          return;
-        }
-        await credential.user.getIdToken(true);
-        if (!isCurrentUserAdmin()) {
-          await signOut(auth);
-          if (adminAuthMsg) adminAuthMsg.textContent = 'This Firebase account is not authorized as the administrator.';
-          return;
-        }
+        await adminSession.signIn(email, password);
         closeAdminModal();
       } catch (error) {
-        console.error('Firebase Auth error:', error);
-        if (adminAuthMsg) adminAuthMsg.textContent = 'Invalid email/password or Firebase Auth is not configured.';
-        adminPasswordInput.value = '';
+        console.error('Firebase UID admin sign-in failed:', error);
+        if (adminAuthMsg) {
+          adminAuthMsg.textContent = error?.code === 'auth/invalid-credential'
+            ? 'Incorrect administrator email or password.'
+            : error?.message || 'Could not sign in.';
+        }
+        if (adminPasswordInput) adminPasswordInput.value = '';
       } finally {
         unlockAdminBtn.disabled = false;
       }
@@ -2654,56 +2687,43 @@
       applyRouteFromHash();
     });
 
-    onAuthStateChanged(auth, async (user) => {
-      if (user) {
-        try {
-          await user.reload();
-          await user.getIdToken(true);
-        } catch (error) {
-          console.error('Could not refresh Firebase admin identity:', error);
-        }
-      }
-
-      const activeUser = auth.currentUser || null;
-      if (activeUser && !isCurrentUserAdmin()) {
-        adminUser = null;
-        adminOpen = false;
-        appState.admin.user = null;
-        appState.admin.isAdmin = false;
-        setAdminUI();
-        try { await signOut(auth); } catch (error) { console.error('Unauthorized sign-out failed:', error); }
-        showToast(`Only the verified administrator email ${ADMIN_EMAIL} can edit this archive.`);
-        await loadAllEntriesFromFirestore().catch(error => console.error(error));
-        renderSection(activeSection);
-        return;
-      }
-
-      adminUser = activeUser;
-      adminOpen = Boolean(activeUser && isCurrentUserAdmin());
+    async function handleArchiveAdminSession({ user, isAdmin, error }) {
+      adminUser = isAdmin ? user : null;
+      adminOpen = Boolean(isAdmin && user && user.uid === ADMIN_UID);
       appState.admin.user = adminUser;
       appState.admin.isAdmin = adminOpen;
       setAdminUI();
       applyTheme();
+
       try {
-        if (adminOpen) await seedOrMigrateFirestore();
-        else await loadAllEntriesFromFirestore();
-      } catch (error) {
-        console.error('Cloud archive boot error:', error);
-        showToast('Could not load cloud archive.');
-      }
-      renderSection(activeSection);
-      if (new URLSearchParams(window.location.search).get('admin') === '1') {
-        const cleanUrl = new URL(window.location.href);
-        cleanUrl.searchParams.delete('admin');
-        history.replaceState(null, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
         if (adminOpen) {
-          const composer = entriesEl.querySelector('.admin-form-card, .timeline-admin-form, form[data-admin-form]');
-          (composer || entriesEl).scrollIntoView({behavior:'smooth', block:'center'});
+          const migration = await migrateLegacyArchiveFirestore();
+          const copied = Object.values(migration).reduce((sum, item) => sum + (item.copied || 0), 0);
+          if (copied) console.info('Legacy Life of an Earthian records copied into story-of-shutterbug:', migration);
+          await seedOrMigrateFirestore();
         } else {
+          await loadAllEntriesFromFirestore();
+        }
+      } catch (bootError) {
+        console.error('Archive boot/migration error:', bootError);
+        showToast('Could not load the cloud archive. Check Firestore Rules and legacy project read access.', 6500);
+      }
+
+      renderSection(activeSection);
+
+      if (adminOpen) {
+        closeAdminModal();
+        const composer = entriesEl.querySelector('.admin-form-card, .timeline-admin-form, form[data-admin-form]');
+        (composer || entriesEl).scrollIntoView({behavior:'smooth', block:'center'});
+      } else {
+        closeAdminModal();
+        if (privateAdminRequested) {
+          privateAdminRequested = false;
           openAdminModal();
         }
+        if (error) console.error('Archive admin session error:', error);
       }
-    });
+    }
 
     renderProfileCard();
     applyTheme();
@@ -2712,7 +2732,8 @@
     activeSection = initialRouteSection;
     appState.activeSection = initialRouteSection;
     if (window.location.hash === '#/admin') {
-      openAdminModal();
+      if (adminSession.isAdmin(auth.currentUser)) openAdminModal();
+      else syncSectionRoute(initialRouteSection);
     } else {
       syncSectionRoute(initialRouteSection);
       renderSection(initialRouteSection);
