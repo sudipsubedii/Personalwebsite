@@ -472,7 +472,7 @@
             <input id="searchInput" type="text" placeholder="Search folders, descriptions, entries..." class="w-full rounded-full border border-zinc-200 bg-white py-3 pl-11 pr-4 text-sm outline-none transition placeholder:text-zinc-400 focus:border-zinc-400 focus:ring-4 focus:ring-zinc-200/60 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50 dark:focus:border-zinc-500 dark:focus:ring-zinc-800/60" />
             <div id="searchResults" class="absolute left-0 right-0 top-[calc(100%+10px)] z-30 hidden max-h-[320px] overflow-auto rounded-3xl border border-zinc-200 bg-[#fcfcfa] p-2 shadow-2xl dark:border-zinc-700 dark:bg-zinc-950 no-scrollbar"></div>
           </div>
-          <button id="adminToggle" type="button" class="header-button" aria-label="Admin" aria-pressed="false">
+          <button id="adminToggle" type="button" class="header-button" aria-label="Admin" aria-pressed="false" style="display:none">
             <span class="header-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"></rect><path d="M8 11V8.5A4 4 0 0 1 12 4.5A4 4 0 0 1 16 8.5V11"></path></svg></span>
             <span class="header-label">Admin</span>
           </button>
@@ -565,6 +565,8 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/12.17.0/firebase-app.js";
     import {
       getAuth,
+      browserLocalPersistence,
+      setPersistence,
       signInWithEmailAndPassword,
       GoogleAuthProvider,
       signInWithPopup,
@@ -1410,6 +1412,7 @@
       if (!adminToggle) return;
       const adminState = getCurrentAdminState();
       const isAdmin = adminState.isAdmin;
+      adminToggle.style.display = isAdmin ? '' : 'none';
       adminToggle.innerHTML = `<span class="header-icon" aria-hidden="true">${getLockIconSvg(isAdmin)}</span><span class="header-label">${isAdmin ? 'Upload' : 'Admin'}</span>`;
       adminToggle.classList.toggle('is-unlocked', isAdmin);
       adminToggle.setAttribute('aria-label', isAdmin ? 'Open upload tools' : 'Admin login');
@@ -2566,8 +2569,9 @@
       button.disabled = true;
       if (adminAuthMsg) adminAuthMsg.textContent = 'Opening Google sign-in…';
       try {
+        await setPersistence(auth, browserLocalPersistence);
         const provider = new GoogleAuthProvider();
-        provider.setCustomParameters({ prompt: 'select_account', login_hint: ADMIN_EMAIL });
+        provider.setCustomParameters({ login_hint: ADMIN_EMAIL });
         const credential = await signInWithPopup(auth, provider);
         await credential.user.reload();
         await credential.user.getIdToken(true);
@@ -2595,6 +2599,7 @@
       unlockAdminBtn.disabled = true;
       if (adminAuthMsg) adminAuthMsg.textContent = 'Signing in…';
       try {
+        await setPersistence(auth, browserLocalPersistence);
         const credential = await signInWithEmailAndPassword(auth, ADMIN_EMAIL, password);
         await credential.user.reload();
         if (!credential.user.emailVerified) {
