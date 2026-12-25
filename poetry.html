@@ -1691,16 +1691,17 @@ async function handleAdminSession({user,isAdmin,error}){
 
     try{
       const migrated = await migrateLegacyPoetry();
-      if(Object.values(migrated).some(count=>count>0)){
+      const copiedLegacyContent = Object.values(migrated).some(count=>count>0);
+      if(copiedLegacyContent){
         console.info("Legacy Poetry content migrated to story-of-shutterbug:",migrated);
         showToast("Previous poems and audio data imported successfully.");
+        // Refresh only when the migration actually added documents.
+        await loadPoems();
       }
     }catch(migrationError){
       console.error("Legacy Poetry migration did not complete:",migrationError);
       showToast("Admin login worked, but importing older poems failed. See console for details.");
     }
-
-    await loadPoems();
   }else{
     adminOpen = false;
     adminPanel.classList.remove("open");
