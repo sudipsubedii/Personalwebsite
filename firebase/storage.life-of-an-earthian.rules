@@ -1,0 +1,22 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isSiteAdmin() {
+      return request.auth != null
+        && request.auth.token.email == 'sudipsubedi1024@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    // Public reading keeps the archive galleries visible to visitors.
+    // Each uploaded file lives below the UID of the verified administrator.
+    match /archive/{uid}/{allPaths=**} {
+      allow read: if true;
+      allow create, update: if isSiteAdmin()
+        && request.auth.uid == uid
+        && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+      allow delete: if isSiteAdmin() && request.auth.uid == uid;
+    }
+  }
+}
