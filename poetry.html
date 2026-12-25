@@ -534,7 +534,7 @@ textarea.field{min-height:120px;resize:vertical}
     <button class="action-btn" id="clearPoemBtn">Clear Fields</button>
     <button class="action-btn" id="lockAdminBtn">Lock Admin</button>
   </div>
-  <div class="small-note">Change the admin password in the JS before using this on a public site.</div>
+  <div class="small-note">Uploads and edits are protected by Firebase Authentication and Firestore Security Rules.</div>
 </div>
 
 <div class="shell">
@@ -654,6 +654,15 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
+const ADMIN_EMAIL = "sudipsubedi1024@gmail.com";
+
+function isApprovedAdmin(user){
+  return Boolean(
+    user &&
+    String(user.email || "").trim().toLowerCase() === ADMIN_EMAIL &&
+    user.emailVerified === true
+  );
+}
 
 const poemsCollection = collection(db, "poems");
 const mediaCollection = collection(db, "poetryMedia");
@@ -1033,7 +1042,8 @@ function closeInfoModal(){
 }
 
 function setAdminUI(){
-  adminToggle.textContent = adminOpen ? "Admin" : "Admin";
+  adminToggle.textContent = adminOpen ? "Upload" : "Admin";
+  adminToggle.title = adminOpen ? "Open poem editor" : "Sign in as administrator";
   adminPanel.classList.toggle("open",adminOpen);
   refreshReaderButtons();
 }
@@ -1041,7 +1051,8 @@ function setAdminUI(){
 function openAdminModal(){
   adminModal.classList.add("open");
   adminModal.setAttribute("aria-hidden","false");
-  adminEmailInput.value = auth.currentUser?.email || "";
+  adminEmailInput.value = ADMIN_EMAIL;
+  adminEmailInput.readOnly = true;
   adminPasswordInput.value = "";
   setTimeout(()=> (auth.currentUser ? adminPasswordInput : adminEmailInput).focus(),40);
 }
@@ -1062,7 +1073,14 @@ async function unlockAdmin(){
   }
 
   try{
-    await signInWithEmailAndPassword(auth,email,password);
+    const credential = await signInWithEmailAndPassword(auth,ADMIN_EMAIL,password);
+    await credential.user.reload();
+    await credential.user.getIdToken(true);
+    if(!isApprovedAdmin(auth.currentUser || credential.user)){
+      await signOut(auth);
+      showToast("Verify this email in Firebase before admin access is granted.");
+      return;
+    }
     closeAdminModal();
   }catch(error){
     console.error("Firebase login failed:", error?.code, error?.message, error);
@@ -1525,8 +1543,12 @@ function go(step){
 }
 
 adminToggle.addEventListener("click",()=>{
-  if(adminOpen && auth.currentUser) void lockAdmin();
-  else openAdminModal();
+  if(adminOpen && auth.currentUser && isApprovedAdmin(auth.currentUser)){
+    adminPanel.scrollIntoView({behavior:"smooth",block:"start"});
+    poemTitleInput.focus({preventScroll:true});
+  }else{
+    openAdminModal();
+  }
 });
 
 document.getElementById("unlockAdminBtn").addEventListener("click",unlockAdmin);
@@ -1572,16 +1594,29 @@ reader.addEventListener("touchend",e=>{
   if(Math.abs(delta) > 40) delta < 0 ? go(1) : go(-1);
 },{passive:true});
 
-onAuthStateChanged(auth,user=>{
-  adminOpen = Boolean(user);
-  setAdminUI();
-
+onAuthStateChanged(auth,async user=>{
   if(user){
-    adminToggle.title = `Signed in as ${user.email}`;
-  }else{
-    adminToggle.title = "Editor login";
-    clearForm();
+    try{
+      await user.reload();
+      await user.getIdToken(true);
+    }catch(error){
+      console.error("Could not refresh Firebase admin identity:",error);
+    }
   }
+
+  const activeUser = auth.currentUser || null;
+  if(activeUser && !isApprovedAdmin(activeUser)){
+    adminOpen = false;
+    setAdminUI();
+    try{ await signOut(auth); }catch(error){ console.error("Unauthorized sign-out failed:",error); }
+    clearForm();
+    showToast(`Only the verified administrator email ${ADMIN_EMAIL} can upload or edit poems.`);
+    return;
+  }
+
+  adminOpen = Boolean(activeUser && isApprovedAdmin(activeUser));
+  setAdminUI();
+  if(!activeUser) clearForm();
 });
 
 void loadPoems();
