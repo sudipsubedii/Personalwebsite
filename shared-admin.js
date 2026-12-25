@@ -91,3 +91,30 @@ export function createUidAdminAuth(auth, adminUid, onState = () => {}) {
     }
   });
 }
+/**
+ * Registers the same private admin shortcut on every content page.
+ * Ctrl+M (or Cmd+M on macOS) opens the login or the page's admin dashboard.
+ */
+export function bindUidAdminShortcut({ auth, adminUid, onOpenLogin, onOpenDashboard }) {
+  const allowedUid = String(adminUid || "").trim();
+  if (!auth || !allowedUid) throw new Error("Admin shortcut requires Firebase Auth and an administrator UID.");
+
+  const handler = (event) => {
+    const key = String(event.key || "").toLowerCase();
+    const modifierPressed = event.ctrlKey || event.metaKey;
+    if (!modifierPressed || event.altKey || event.shiftKey || key !== "m" || event.repeat) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+
+    const user = auth.currentUser || null;
+    if (user && user.uid === allowedUid) {
+      if (typeof onOpenDashboard === "function") onOpenDashboard(user);
+    } else if (typeof onOpenLogin === "function") {
+      onOpenLogin();
+    }
+  };
+
+  window.addEventListener("keydown", handler);
+  return () => window.removeEventListener("keydown", handler);
+}
