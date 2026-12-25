@@ -624,6 +624,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/12.18.0/fireba
 import {
   getAuth,
   signInWithEmailAndPassword,
+  sendEmailVerification,
   signOut,
   onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
@@ -1093,10 +1094,16 @@ async function unlockAdmin(){
   try{
     const credential = await signInWithEmailAndPassword(auth,ADMIN_EMAIL,password);
     await credential.user.reload();
+    if(!credential.user.emailVerified){
+      await sendEmailVerification(credential.user);
+      await signOut(auth);
+      showToast("A verification link was sent. Verify the email, then sign in again.");
+      return;
+    }
     await credential.user.getIdToken(true);
     if(!isApprovedAdmin(auth.currentUser || credential.user)){
       await signOut(auth);
-      showToast("Verify this email in Firebase before admin access is granted.");
+      showToast("This Firebase account is not authorized for admin access.");
       return;
     }
     closeAdminModal();
