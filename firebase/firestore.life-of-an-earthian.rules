@@ -1,0 +1,29 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSiteAdmin() {
+      return request.auth != null
+        && request.auth.token.email == 'sudipsubedi1024@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    // The archive remains publicly readable; all archive changes require the verified administrator.
+    match /entries/{entryId} {
+      allow read: if true;
+      allow create, update, delete: if isSiteAdmin();
+    }
+
+    match /section_meta/{sectionId} {
+      allow read: if true;
+      allow create, update, delete: if isSiteAdmin();
+    }
+
+    // Legacy media documents are retained for existing content.
+    // New photo binaries are stored in Firebase Storage.
+    match /media/{mediaId} {
+      allow read: if true;
+      allow create, update, delete: if isSiteAdmin();
+    }
+  }
+}
