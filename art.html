@@ -2447,9 +2447,7 @@ deleteBtn.addEventListener("click",()=>{
   if(!item?.id) return;
 
   document.getElementById("deleteMessage").textContent =
-    item.storagePath
-      ? `Permanently delete “${item.title || item.f || "this item"}” from Firebase Storage and the shared gallery?`
-      : `Remove “${item.title || item.f || "this item"}” from the shared gallery? The original Cloudinary file will remain stored in Cloudinary.`;
+    `Remove “${item.title || item.f || "this item"}” from the shared gallery? The original Cloudinary file will remain stored in Cloudinary.`;
   deleteDialog.classList.add("open");
   deleteDialog.setAttribute("aria-hidden","false");
 });
@@ -2462,9 +2460,7 @@ deleteCancel.addEventListener("click",()=>{
 deleteConfirm.addEventListener("click",async()=>{
   const item=currentViewerItem();
 
-  // New uploads use Firebase Storage with rules-based authorization.
-  // Legacy Cloudinary files are left in Cloudinary while their gallery
-  // records can be removed from this page.
+  // Cloudinary files remain hosted there; this action removes only the gallery metadata.
   const signedInUser = auth.currentUser || currentUser;
   if(!item?.id || item.source !== "cloudinary" || !isAdminUser(signedInUser) || !adminVerified || isAdminLocked()){
     const reason = !signedInUser
