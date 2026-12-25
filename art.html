@@ -1358,21 +1358,19 @@ function updateInfoPanel(item){
 
   setViewerBackground(mediaUrl);
 
-  // Frontend visibility check only. Firestore Security Rules remain the
-  // real authorization boundary for deletion. We intentionally allow any
-  // loaded Firestore media item to show the Delete control to the signed-in
-  // administrator, without depending on the separate adminVerified flag.
+  // The browser check controls visibility; Firestore UID rules enforce writes.
   const signedInUser = auth.currentUser || currentUser;
-  const canDelete=Boolean(
+  const canManage=Boolean(
     item?.id &&
-    ["firebase-storage", "cloudinary"].includes(item?.source) &&
+    item?.source === "cloudinary" &&
     isAdminUser(signedInUser) &&
     adminVerified &&
     !isAdminLocked()
   );
 
-  deleteBtn.disabled=!canDelete;
-  deleteBtn.setAttribute("aria-disabled",String(!canDelete));
+  deleteBtn.disabled=!canManage;
+  deleteBtn.setAttribute("aria-disabled",String(!canManage));
+  editBtn.style.display=canManage ? "inline-flex" : "none";
 }
 function renderViewerItem(index,animate=true){
   if(!viewerItems.length) return;
