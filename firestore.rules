@@ -7,31 +7,18 @@ service cloud.firestore {
         && request.auth.uid == 'tKMN9HAadZXu92p3xxvRbzdjpYj2';
     }
 
-    // Public gallery; only the one configured Firebase UID may change media metadata.
-    // Cloudinary stores the actual image/video files.
+    // Public gallery reads; only the configured Firebase UID can change metadata.
     match /media/{mediaId} {
       allow read: if true;
       allow create, update: if isSiteAdmin()
         && request.resource.data.uploadedBy == request.auth.uid
         && request.resource.data.published == true
         && request.resource.data.secure_url is string
-        && request.resource.data.secure_url.matches('^https://res\\.cloudinary\\.com/wv41qjvs/.*
+        && request.resource.data.secure_url.matches('^https://res[.]cloudinary[.]com/wv41qjvs/.*$');
       allow delete: if isSiteAdmin();
     }
 
-    // Explicit default deny for all other collections until their page-specific
-    // rules are added while migrating Poetry and Life of an Earthian.
-    match /{document=**} {
-      allow read, write: if false;
-    }
-  }
-}
-);
-      allow delete: if isSiteAdmin();
-    }
-
-    // Explicit default deny for all other collections until their page-specific
-    // rules are added while migrating Poetry and Life of an Earthian.
+    // Deny access to collections not yet migrated to this shared project.
     match /{document=**} {
       allow read, write: if false;
     }
