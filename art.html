@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://res.cloudinary.com" crossorigin>
 <title>Story of a Shutterbug — Sudip Subedi</title>
 <style>
 :root{
@@ -1023,7 +1026,7 @@ document.getElementById("categoryFilters")?.addEventListener("click", event => {
 function cloudinaryPosterUrl(publicId){
   if(!publicId) return "";
   const encoded = String(publicId).split("/").map(encodeURIComponent).join("/");
-  return `https://res.cloudinary.com/${CLOUDINARY_CLOUD_NAME}/video/upload/so_0,w_900,c_limit/${encoded}.jpg`;
+  return `https://res.cloudinary.com/${CLOUDINARY_CLOUD_NAME}/video/upload/f_auto,q_auto:eco,so_0,w_640,c_limit/${encoded}.jpg`;
 }
 
 function cloudinaryVideoFallbackUrl(item){
@@ -1125,8 +1128,26 @@ function getBrowserImageUrl(item){
   }catch{return original;}
 }
 
+// Small, responsive Cloudinary derivatives are used in the gallery and
+// thumbnail strip. The full-resolution URL remains reserved for the viewer.
+function getGalleryThumbnailUrl(item){
+  if(!item || isVideoFile(item)) return "";
+  const original=getMediaUrl(item);
+  if(!original) return "";
+  try{
+    const u=new URL(original);
+    if(!u.hostname.endsWith("res.cloudinary.com")) return getBrowserImageUrl(item);
+    const parts=u.pathname.split("/");
+    const uploadIndex=parts.indexOf("upload");
+    if(uploadIndex<0) return getBrowserImageUrl(item);
+    parts.splice(uploadIndex+1,0,"f_auto,q_auto:eco,w_720,c_limit");
+    u.pathname=parts.join("/");
+    return u.toString();
+  }catch{return getBrowserImageUrl(item);}
+}
+
 const imagePreloadCache=new Map();
-const IMAGE_PRELOAD_RADIUS=5;
+const IMAGE_PRELOAD_RADIUS=1;
 function preloadImageItem(item){
   if(!item || isVideoFile(item)) return;
   const url=getBrowserImageUrl(item);
@@ -1137,8 +1158,14 @@ function preloadAdjacentImages(index=viewerIndex){
   for(let d=1;d<=IMAGE_PRELOAD_RADIUS;d++){preloadImageItem(viewerItems[index-d]);preloadImageItem(viewerItems[index+d]);}
 }
 
-function cardHtml(item){
+function cardHtml(item,index=0){
   const path=isVideoFile(item) ? getMediaUrl(item) : getBrowserImageUrl(item);
+  const thumbnailPath=isVideoFile(item)
+    ? (item.public_id ? cloudinaryPosterUrl(item.public_id) : "")
+    : getGalleryThumbnailUrl(item);
+  const imageLoadAttrs=index<5
+    ? 'loading="eager" fetchpriority="high"'
+    : 'loading="lazy" fetchpriority="low"';
   const extension=ext(item.f);
   const title=item.title || String(item.f || "Untitled").replace(/\.[^.]+$/,"" ) || "Untitled";
   const category=item.category || "Other";
@@ -1149,8 +1176,8 @@ function cardHtml(item){
   const descHtml=descriptionShort ? `<div class="card-description">${esc(descriptionShort)}</div>` : "";
 
   if(item.v){
-    const poster=item.public_id ? cloudinaryPosterUrl(item.public_id) : "";
-    const media=poster ? `<img class="thumb" src="${esc(poster)}" alt="${esc(title)}" loading="lazy" style="height:${height}px;width:100%;object-fit:cover">` : `<div class="vid-thumb" style="height:${height}px"><div class="play-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="white"><path d="M8 5v14l11-7z"/></svg></div><div class="vid-label">${esc(extension.toUpperCase())}</div></div>`;
+    const poster=thumbnailPath;
+    const media=poster ? `<img class="thumb" src="${esc(poster)}" alt="${esc(title)}" ${imageLoadAttrs} decoding="async" style="height:${height}px;width:100%;object-fit:cover">` : `<div class="vid-thumb" style="height:${height}px"><div class="play-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="white"><path d="M8 5v14l11-7z"/></svg></div><div class="vid-label">${esc(extension.toUpperCase())}</div></div>`;
     return `<article class="card" tabindex="0" ${attrs}>
       <div class="thumb-wrap">${media}</div>
       <div class="card-body"><div class="badge">${esc(category)}</div><div class="title">${esc(title)}</div>${descHtml}<div class="meta">${esc(extension.toUpperCase())} · Click to play</div></div>
@@ -1158,7 +1185,7 @@ function cardHtml(item){
   }
 
   return `<article class="card" tabindex="0" ${attrs}>
-    <div class="thumb-wrap"><img class="thumb" src="${esc(path)}" alt="${esc(title)}" loading="lazy" style="height:${height}px;width:100%;object-fit:cover"></div>
+    <div class="thumb-wrap"><img class="thumb" src="${esc(thumbnailPath || path)}" alt="${esc(title)}" ${imageLoadAttrs} decoding="async" style="height:${height}px;width:100%;object-fit:cover"></div>
     <div class="card-body"><div class="badge">${esc(category)}</div><div class="title">${esc(title)}</div>${descHtml}<div class="meta">${esc(extension.toUpperCase())}</div></div>
   </article>`;
 }
@@ -1166,7 +1193,7 @@ function cardHtml(item){
 function renderGallery(){
   const items = allItems().filter(matches);
   countBar.textContent = `${items.length} item${items.length !== 1 ? "s" : ""}`;
-  gallery.innerHTML = items.map(cardHtml).join("");
+  gallery.innerHTML = items.map((item,index)=>cardHtml(item,index)).join("");
   bindCards();
 }
 
@@ -1175,7 +1202,10 @@ function formatBytes(bytes){ const n=Number(bytes); if(!n || !Number.isFinite(n)
 function formatUploadedAt(value){ if(!value) return "—"; try{ if(typeof value?.toDate === "function") value=value.toDate(); const d=value instanceof Date?value:new Date(value); if(Number.isNaN(d.getTime())) return "—"; return new Intl.DateTimeFormat(undefined,{dateStyle:"medium",timeStyle:"short"}).format(d); }catch{return "—";} }
 function currentViewerItem(){ return viewerItems[viewerIndex] || null; }
 function getViewerThumbnailUrl(item){
-  return String((isVideoFile(item)?getMediaUrl(item):getBrowserImageUrl(item)) || "").trim();}
+  return String((isVideoFile(item)
+    ? (item.public_id ? cloudinaryPosterUrl(item.public_id) : "")
+    : getGalleryThumbnailUrl(item)) || "").trim();
+}
 
 function renderViewerThumbnails(){
   if(!viewerThumbnails) return;
@@ -2386,12 +2416,10 @@ adminForm.addEventListener("submit",async event => {
     mediaCategory.value = "Other";
     mediaTitle.value = "";
 
-    setTimeout(() => {
-      adminProgress.style.display = "none";
-      if(adminOverlay.classList.contains("open")){
-        adminStatus.textContent = "Uploaded to Cloudinary and added to the shared gallery.";
-      }
-    },900);
+    adminProgress.style.display = "none";
+    if(adminOverlay.classList.contains("open")){
+      adminStatus.textContent = "Uploaded to Cloudinary and added to the shared gallery.";
+    }
 
   }catch(error){
     console.error("Media upload failed:",error);
