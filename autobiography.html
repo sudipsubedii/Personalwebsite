@@ -16,6 +16,11 @@
   <meta name="twitter:image" content="https://example.com/img/og-personal-archive.jpg" />
   <link rel="canonical" href="https://example.com/autobiography.html" />
   <link rel="icon" href="img/favicon.png" type="image/png" />
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+  <link rel="preconnect" href="https://res.cloudinary.com" crossorigin>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <title>Life of an Earthian — a personal archive by Sudip Subedi</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2258,12 +2263,30 @@
       return text ? (text.length > 150 ? `${text.slice(0,147).trim()}…` : text) : fallback;
     }
 
+    function getArchiveImageUrl(source, width=1000) {
+      const original = String(source || '').trim();
+      if (!original) return '';
+      try {
+        const url = new URL(original);
+        if (!url.hostname.endsWith('res.cloudinary.com')) return original;
+        const parts = url.pathname.split('/');
+        const uploadIndex = parts.indexOf('upload');
+        if (uploadIndex < 0) return original;
+        parts.splice(uploadIndex + 1, 0, 'f_auto,q_auto:eco,w_' + Math.max(180, Math.round(width)) + ',c_limit');
+        url.pathname = parts.join('/');
+        return url.toString();
+      } catch {
+        return original;
+      }
+    }
+
     function renderGallery(entry, sectionId, idx) {
       if (!entry.photos?.length) return '';
       const galleryId = `gallery-${sectionId}-${idx}`;
+      const mainPhoto = entry.photos[0];
       return `<div class="archive-gallery" id="${galleryId}">
-        <img class="archive-main-image" data-main-image="${galleryId}" src="${esc(entry.photos[0].src)}" alt="${esc(entry.photos[0].alt || entry.title)}" />
-        ${entry.photos.length > 1 ? `<div class="archive-thumbs">${entry.photos.map((photo, photoIndex) => `<button type="button" class="archive-thumb-btn ${photoIndex===0?'is-active':''}" data-gallery-id="${galleryId}" data-photo-index="${photoIndex}"><img src="${esc(photo.src)}" alt="${esc(photo.alt || entry.title)}" /></button>`).join('')}</div>` : ''}
+        <img class="archive-main-image" data-main-image="${galleryId}" src="${esc(getArchiveImageUrl(mainPhoto.src, 1000))}" alt="${esc(mainPhoto.alt || entry.title)}" loading="lazy" decoding="async" />
+        ${entry.photos.length > 1 ? `<div class="archive-thumbs">${entry.photos.map((photo, photoIndex) => `<button type="button" class="archive-thumb-btn ${photoIndex===0?'is-active':''}" data-gallery-id="${galleryId}" data-photo-index="${photoIndex}"><img src="${esc(getArchiveImageUrl(photo.src, 220))}" alt="${esc(photo.alt || entry.title)}" loading="lazy" decoding="async" /></button>`).join('')}</div>` : ''}
       </div>`;
     }
 
@@ -2375,7 +2398,7 @@
       sections.timeline.entries = rawEntries;
       const shell = document.createElement('div'); shell.className='timeline-shell';
       shell.innerHTML = rawEntries.map((entry,index)=>{
-        const photos = entry.photos?.length ? `<div class="timeline-photos">${entry.photos.map(photo=>`<img src="${esc(photo.src)}" alt="${esc(photo.alt || entry.title)}" />`).join('')}</div>` : '';
+        const photos = entry.photos?.length ? `<div class="timeline-photos">${entry.photos.map(photo=>`<img src="${esc(getArchiveImageUrl(photo.src, 1000))}" alt="${esc(photo.alt || entry.title)}" loading="lazy" decoding="async" />`).join('')}</div>` : '';
         const storyText = entry.story || '';
         const previewText = storyText.replace(/\s+/g,' ').trim();
         const preview = previewText.length > 140 ? `${esc(previewText.slice(0,137))}…` : esc(previewText);
