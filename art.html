@@ -772,7 +772,6 @@ const firebaseConfig = {
   apiKey: "AIzaSyCjpJJ9w42f68UKbrccGqEj9nre2wh9pYQ",
   authDomain: "story-of-shutterbug.firebaseapp.com",
   projectId: "story-of-shutterbug",
-  storageBucket: "story-of-shutterbug.firebasestorage.app",
   messagingSenderId: "884550276222",
   appId: "1:884550276222:web:516a67d585982f0f85b42f"
 };
@@ -2254,7 +2253,7 @@ async function compressVideo(file){
 
 async function prepareMedia(file){
   if(isVideoFile(file)){
-    // Avoid a slow real-time transcode when the original video already fits Storage limits.
+    // Avoid a slow real-time transcode when the original video already fits the upload limit.
     return file.size <= MAX_VIDEO_BYTES ? file : compressVideo(file);
   }
   if(isImageFile(file)) return compressImage(file);
@@ -2364,6 +2363,7 @@ adminForm.addEventListener("submit",async event => {
       description: mediaDescription.value.trim(),
       uploadedBy: currentUser.uid,
       uploadedByEmail: currentUser.email || "",
+      published: true,
       uploadedAt: serverTimestamp()
     });
     updateProgress(100,"Upload complete. The shared gallery is updating…");
