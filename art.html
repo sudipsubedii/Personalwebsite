@@ -1877,10 +1877,10 @@ function setAdminLocked(locked){
 
 function updateAdminControl(){
   const locked = isAdminLocked() || !adminVerified || !isAdminUser(currentUser);
-  adminLaunchLabel.textContent = "Admin";
+  adminLaunchLabel.textContent = locked ? "Admin" : "Upload";
   adminLaunch.classList.toggle("is-locked", locked);
-  adminLaunch.title = locked ? "Unlock admin" : "Open admin";
-  adminLaunch.setAttribute("aria-label", locked ? "Unlock admin" : "Open admin");
+  adminLaunch.title = locked ? "Sign in as administrator" : "Open upload tools";
+  adminLaunch.setAttribute("aria-label", locked ? "Sign in as administrator" : "Open upload tools");
 
   if(locked){
     adminStateIcon.innerHTML = `
