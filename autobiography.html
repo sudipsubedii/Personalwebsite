@@ -565,6 +565,7 @@
     import {
       getAuth,
       signInWithEmailAndPassword,
+      sendEmailVerification,
       signOut,
       onAuthStateChanged
     } from "https://www.gstatic.com/firebasejs/12.17.0/firebase-auth.js";
@@ -2608,10 +2609,16 @@
       try {
         const credential = await signInWithEmailAndPassword(auth, ADMIN_EMAIL, password);
         await credential.user.reload();
+        if (!credential.user.emailVerified) {
+          await sendEmailVerification(credential.user);
+          await signOut(auth);
+          if (adminAuthMsg) adminAuthMsg.textContent = 'A verification link was sent. Verify the email, then sign in again.';
+          return;
+        }
         await credential.user.getIdToken(true);
         if (!isCurrentUserAdmin()) {
           await signOut(auth);
-          if (adminAuthMsg) adminAuthMsg.textContent = 'Verify the administrator email in Firebase before signing in.';
+          if (adminAuthMsg) adminAuthMsg.textContent = 'This Firebase account is not authorized as the administrator.';
           return;
         }
         closeAdminModal();
