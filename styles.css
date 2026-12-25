@@ -4114,3 +4114,78 @@ select {
         padding-inline: 1rem;
     }
 }
+
+
+/* ==========================================================
+   GLOBAL LEFT-ALIGNED SECTION HEADINGS
+   One shared heading inset across About, Skills, Resume,
+   Projects, Beyond Engineering and Contact.
+   ========================================================== */
+
+.section-heading--left {
+    width: 100%;
+    margin: 0 auto 2rem;
+    padding-inline: clamp(1.25rem, 2.5vw, 2.25rem);
+    text-align: left !important;
+}
+
+.section-heading--left .section__title,
+.section-heading--left .section__subtitle,
+#projects .section-header .section__title,
+#projects .section-header > span,
+#projects .section-header > p {
+    text-align: left !important;
+    margin-left: 0;
+}
+
+.section-heading--left .section__title,
+#projects .section-header .section__title {
+    margin-bottom: .4rem;
+    line-height: 1.15;
+}
+
+.section-heading--left .section__subtitle,
+#projects .section-header > p {
+    max-width: 68ch;
+    margin-bottom: 0;
+    line-height: 1.65;
+}
+
+#projects .section-header {
+    width: 100%;
+    margin: 0 auto 2rem;
+    padding-inline: clamp(1.25rem, 2.5vw, 2.25rem);
+    text-align: left !important;
+}
+
+#projects .section-header > span {
+    display: block;
+    margin-bottom: .5rem;
+}
+
+#projects .section-header > p {
+    padding: 0;
+}
+
+.qualification .section-heading--left {
+    margin-bottom: 2rem;
+}
+
+.portfolio .section-heading--left,
+.contact .section-heading--left {
+    margin-bottom: 2rem;
+}
+
+/* Keep the heading and content edges aligned on smaller screens. */
+@media screen and (max-width: 767px) {
+    .section-heading--left,
+    #projects .section-header {
+        padding-inline: 1rem;
+        margin-bottom: 1.25rem;
+    }
+
+    .section-heading--left .section__subtitle,
+    #projects .section-header > p {
+        max-width: 100%;
+    }
+}
