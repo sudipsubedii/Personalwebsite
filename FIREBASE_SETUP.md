@@ -1,48 +1,62 @@
 # Personal Website Firebase and Cloudinary
 
-## Shared project
+## Shared Firebase project
 
-The three pages are being moved to one Firebase project:
+All three content pages now use one active Firebase project:
 
-- Firebase project: `story-of-shutterbug`
-- Admin UID: `tKMN9HAadZXu92p3xxvRbzdjpYj2`
-- Admin sign-in: Email/Password
-- Shared browser login code: `shared-admin.js`
-- Persistence: Firebase browser-local persistence
+- Project: `story-of-shutterbug`
+- Administrator UID: `tKMN9HAadZXu92p3xxvRbzdjpYj2`
+- Sign-in provider: Email/Password
+- Shared authentication module: `shared-admin.js`
+- Session persistence: Firebase browser-local persistence
 
-The hidden admin entry is `?admin` on each page. Once signed in on this device, Firebase restores the session on the other migrated pages. The dashboard opens automatically for the configured UID. Use the dashboard's Log out button to end the session.
+Admin access is based only on the exact Firebase UID. A hidden `?admin` URL opens the password login. For an authenticated administrator, the page restores the session and opens the dashboard automatically. The dashboard's Log out button ends the Firebase session. Visitors see the content without admin/login controls.
 
-## Current migration status
+## Page and collection map
 
-- `art.html`: migrated to the shared Firebase project and UID-based access.
-- `poetry.html`: migrated to the shared Firebase project and UID-based access.
-- `autobiography.html`: next page to migrate.
+| Page | Collections in `story-of-shutterbug` |
+|---|---|
+| Story of a Shutterbug | `media` |
+| Poetry | `poems`, `poetryMedia`, `poetryAudioChunks` (legacy playback) |
+| Life of an Earthian | `entries`, `section_meta`, `archiveMedia` |
 
-Poetry performs a one-time, idempotent copy of `poems`, `poetryMedia`, and `poetryAudioChunks` from the previous `sudip-in-words` project into `story-of-shutterbug`. The old project is used only as a read-only migration source. New poems and metadata are written to the shared project.
+The shared helper is used by all three pages. The archive uses a separate `archiveMedia` collection so it does not collide with Art's `media` documents.
 
-## Firestore collections
+## Existing content migration
 
-- Art: `media`
-- Poetry: `poems`, `poetryMedia`, `poetryAudioChunks` (legacy audio compatibility)
+- Poetry copies `poems`, `poetryMedia`, and `poetryAudioChunks` from the previous `sudip-in-words` project into the shared project when the admin first signs in. It keeps a read-only connection to the old project for the import and fallback playback.
+- Life of an Earthian copies `entries`, `section_meta`, and old `media` documents from `life-of-an-earthian` into `entries`, `section_meta`, and `archiveMedia` in the shared project on the first admin sign-in. Existing IDs are retained and already-copied documents are skipped. The old project is used only as a read-only migration source.
+- Local browser archive migration remains available for older entries stored in IndexedDB/localStorage, but Firestore is the continuing source of truth.
 
-The root `firestore.rules` file makes published Art and Poetry content public to read, and restricts create, update, and delete operations to the configured administrator UID. Other collections are denied until their page migration is complete.
+## Firestore rules
 
-Publish the root rules to the `story-of-shutterbug` Firebase project after each rules change.
+The root `firestore.rules` contains the rules for all three pages. Public reads are allowed for the published page content; writes and deletes require the configured administrator UID. Unlisted collections are denied.
 
-## Cloudinary
+After changing the rules, publish the complete root `firestore.rules` file in Firebase Console → `story-of-shutterbug` → Firestore Database → Rules.
+
+The deploy config is `firebase.story-of-shutterbug.json`. With Firebase CLI installed and authenticated:
+
+```bash
+firebase deploy --only firestore --project story-of-shutterbug --config firebase.story-of-shutterbug.json
+```
+
+## Cloudinary media
 
 - Cloud name: `wv41qjvs`
 - Current unsigned upload preset: `story_of_shutterbug_upload`
-- Art photos/videos and Poetry audio are stored in Cloudinary.
-- Firebase Storage is not used for new media uploads.
+- Art photos/videos, Poetry audio, and Autobiography archive photos upload to Cloudinary.
+- Firestore stores text, metadata and Cloudinary URLs. New media binaries are not uploaded to Firebase Storage.
 
-An unsigned preset can be called directly by anyone who knows its name and cloud name. Firebase login and Firestore rules do not prevent direct requests to that Cloudinary endpoint. For strict upload authorization, replace the unsigned preset with signed uploads through a Cloudflare Worker. The Worker must verify the Firebase ID token and exact admin UID, keep the Cloudinary API secret in Worker secrets, and generate the upload signature server-side. Use the same UID check for any server-side deletion endpoint.
+### Unsigned preset risk and signed upload option
 
-## Testing
+An unsigned preset can be called directly by anyone who knows its preset name and cloud name. Firebase login and Firestore rules protect the website's metadata, but they do not prevent direct upload requests to Cloudinary.
 
-1. Open a page with `?admin`.
-2. Sign in with the Email/Password credentials belonging to the configured UID.
-3. Confirm the dashboard opens.
-4. Refresh the page and confirm the session is restored.
-5. Use Log out and confirm all admin controls disappear.
-6. In a private browser window, confirm visitors see content but no admin entry or dashboard.
+To secure uploads, switch to a signed Cloudinary preset and route uploads through a Cloudflare Worker. Store the Cloudinary API secret only as a Worker secret. The Worker must verify the Firebase ID token (signature, issuer, audience, expiry) and the exact admin UID before generating the Cloudinary signature. The API secret must never be included in HTML or browser JavaScript. Use equivalent server-side UID checks for deletion requests.
+
+## Visitor/admin test
+
+1. Admin opens each page with `?admin` and signs in using the Email/Password credentials whose UID matches the configured value.
+2. Confirm the dashboard opens and upload/edit/delete actions work.
+3. Refresh each page and confirm Firebase restores the session.
+4. Use Log out; admin controls should disappear.
+5. Open the page in a private/incognito window; visitors should see published content but no Admin, Upload, or login button.
