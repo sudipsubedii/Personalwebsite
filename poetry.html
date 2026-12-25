@@ -510,7 +510,7 @@ textarea.field{min-height:120px;resize:vertical}
 <body>
 
 <div class="topbar">
-  <button class="admin-toggle" id="adminToggle">Admin</button>
+  <button class="admin-toggle" id="adminToggle" style="display:none">Upload</button>
   <button class="toggle" id="darkToggle">Dark</button>
 </div>
 
@@ -624,6 +624,8 @@ textarea.field{min-height:120px;resize:vertical}
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
 import {
   getAuth,
+  browserLocalPersistence,
+  setPersistence,
   signInWithEmailAndPassword,
   GoogleAuthProvider,
   signInWithPopup,
@@ -1057,7 +1059,8 @@ function closeInfoModal(){
 }
 
 function setAdminUI(){
-  adminToggle.textContent = adminOpen ? "Upload" : "Admin";
+  adminToggle.style.display = adminOpen && isApprovedAdmin(auth.currentUser) ? "" : "none";
+  adminToggle.textContent = "Upload";
   adminToggle.title = adminOpen ? "Open poem editor" : "Sign in as administrator";
   adminPanel.classList.toggle("open",adminOpen);
   refreshReaderButtons();
@@ -1088,6 +1091,7 @@ async function unlockAdmin(){
   }
 
   try{
+    await setPersistence(auth,browserLocalPersistence);
     const credential = await signInWithEmailAndPassword(auth,ADMIN_EMAIL,password);
     await credential.user.reload();
     if(!credential.user.emailVerified){
@@ -1537,8 +1541,9 @@ document.getElementById("googleAdminBtn").addEventListener("click",async ()=>{
   button.disabled=true;
   showToast("Opening Google sign-in…",5000);
   try{
+    await setPersistence(auth,browserLocalPersistence);
     const provider=new GoogleAuthProvider();
-    provider.setCustomParameters({prompt:"select_account",login_hint:ADMIN_EMAIL});
+    provider.setCustomParameters({login_hint:ADMIN_EMAIL});
     const credential=await signInWithPopup(auth,provider);
     await credential.user.reload();
     await credential.user.getIdToken(true);
@@ -1574,6 +1579,17 @@ adminModal.addEventListener("click",e=>{ if(e.target===adminModal) closeAdminMod
 infoModal.addEventListener("click",e=>{ if(e.target===infoModal) closeInfoModal(); });
 
 document.addEventListener("keydown",e=>{
+  const adminShortcut=(e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase()==="e";
+  if(adminShortcut){
+    e.preventDefault();
+    if(adminOpen && auth.currentUser && isApprovedAdmin(auth.currentUser)){
+      adminPanel.scrollIntoView({behavior:"smooth",block:"start"});
+      poemTitleInput.focus({preventScroll:true});
+    }else{
+      openAdminModal();
+    }
+    return;
+  }
   if(e.key==="Escape"){
     closeReader();
     closeAdminModal();
