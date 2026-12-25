@@ -43,6 +43,14 @@ button{font:inherit;border:none;cursor:pointer}
   position:fixed;top:18px;right:18px;z-index:80;
   display:flex;align-items:center;gap:8px;
 }
+.back-home{
+  min-height:42px;padding:0 14px;border-radius:999px;
+  display:inline-flex;align-items:center;gap:7px;
+  background:var(--card);border:1px solid var(--border);color:var(--text);
+  box-shadow:var(--shadow);font-size:12px;font-weight:800;
+  transition:transform .18s,box-shadow .18s;
+}
+.back-home:hover{transform:translateY(-1px);box-shadow:var(--shadow-strong)}
 .admin-launch{
   min-height:42px;padding:0 14px;border-radius:999px;
   background:var(--card);border:1px solid var(--border);color:var(--text);
@@ -493,6 +501,7 @@ h1{font-size:clamp(40px,6vw,88px);line-height:.94;font-weight:900;letter-spacing
 </div>
 
 <div class="top-controls" aria-label="Site controls">
+  <a class="back-home" href="index.html" aria-label="Back to homepage" title="Back to homepage"><span aria-hidden="true">←</span> Back</a>
   <button class="admin-launch" id="adminLaunch" type="button" aria-label="Open admin" title="Admin" style="display:none">
     <svg id="adminStateIcon" viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <rect x="5" y="10" width="14" height="10" rx="2"></rect>
@@ -2089,6 +2098,14 @@ onAuthStateChanged(auth, async user => {
   }
 
   updateInfoPanel(currentViewerItem());
+
+  if(new URLSearchParams(window.location.search).get("admin") === "1"){
+    const url = new URL(window.location.href);
+    url.searchParams.delete("admin");
+    history.replaceState(null,"",url.pathname + url.search + url.hash);
+    if(currentUser && isAdminUser(currentUser) && adminVerified && !isAdminLocked()) openAdmin();
+    else openAuth();
+  }
 });
 
 // About popover — deliberately contains no account/email information.
