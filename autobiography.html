@@ -582,11 +582,6 @@
       setDoc,
       writeBatch
     } from "https://www.gstatic.com/firebasejs/12.17.0/firebase-firestore.js";
-    import {
-      getStorage,
-      ref as storageRef,
-      deleteObject
-    } from "https://www.gstatic.com/firebasejs/12.17.0/firebase-storage.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyC7u3ivM0TFcJzDUg3QGmnKjXGLI-lcwxE",
@@ -607,7 +602,6 @@
     const firebaseApp = initializeApp(firebaseConfig);
     const auth = getAuth(firebaseApp);
     const db = getFirestore(firebaseApp);
-    const storage = getStorage(firebaseApp);
     const profileConfig = {
       initials: 'SS',
       imageUrl: '',
@@ -1383,17 +1377,6 @@
 
     async function removeStoredPhoto(photo, sectionId, entryId) {
       await requireAuthenticatedAdmin('Photo deletion');
-
-      if (photo?.storagePath) {
-        try {
-          await requireAuthenticatedAdmin('Firebase Storage photo delete');
-          await deleteObject(storageRef(storage, photo.storagePath));
-        } catch (error) {
-          if (error?.code !== 'storage/object-not-found') {
-            throw wrapFirebaseWriteError('Firebase Storage photo delete', error);
-          }
-        }
-      }
 
       // Retain cleanup support for photos uploaded by the previous Firestore-media version.
       if (photo?.mediaId) {
