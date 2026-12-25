@@ -8,15 +8,14 @@ service cloud.firestore {
         && request.auth.token.email_verified == true;
     }
 
-    // Public visitors can browse the gallery. Upload metadata is accepted
-    // only from the verified administrator and must point to that UID's
-    // protected Storage folder.
+    // Cloudinary stores media files; Firestore stores searchable gallery metadata.
     match /media/{mediaId} {
       allow read: if true;
       allow create, update: if isSiteAdmin()
         && request.resource.data.uploadedBy == request.auth.uid
-        && request.resource.data.storagePath is string
-        && request.resource.data.storagePath.matches('^gallery/' + request.auth.uid + '/.*$');
+        && request.resource.data.uploadedByEmail == request.auth.token.email
+        && request.resource.data.secure_url is string
+        && request.resource.data.secure_url.matches('^https://res\\.cloudinary\\.com/wv41qjvs/.*$');
       allow delete: if isSiteAdmin();
     }
   }
