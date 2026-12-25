@@ -520,7 +520,7 @@ textarea.field{min-height:120px;resize:vertical}
       <input class="field" id="poemTitleInput" type="text" placeholder="Poem title" />
       <textarea class="field" id="poemContentInput" placeholder="Write poem content here..."></textarea>
 <input class="field" id="poemAudioInput" type="file" accept="audio/*" />
-<div class="helper">Optional: upload a 5–7 minute sound recording or music clip. Files larger than 5 MB are compressed until the final file is below the 5 MB Firestore limit. Compression runs in your browser in real time, so it can take as long as the recording itself — keep this tab open until it finishes.</div>
+<div class="helper">Optional: attach an audio recording. Files upload directly to Firebase Storage with live progress (up to 100 MB), instead of being re-encoded and split into Firestore chunks.</div>
 <div class="audio-processing-note" id="audioProcessingNote"></div>
     </div>
     <div>
@@ -641,6 +641,13 @@ import {
   serverTimestamp,
   Bytes
 } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
+import {
+  getStorage,
+  ref as storageRef,
+  uploadBytesResumable,
+  getDownloadURL,
+  deleteObject
+} from "https://www.gstatic.com/firebasejs/12.18.0/firebase-storage.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyADpuMDu_12p2vFbCcX45oynN_3_N04doA",
@@ -654,7 +661,9 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
+const storage = getStorage(app);
 const ADMIN_EMAIL = "sudipsubedi1024@gmail.com";
+const MAX_AUDIO_UPLOAD_BYTES = 100 * 1024 * 1024;
 
 function isApprovedAdmin(user){
   return Boolean(
@@ -858,6 +867,8 @@ function normalizePoem(data,id){
     date:String(data.date || ""),
     content:String(data.content || ""),
     audioId:data.audioId || null,
+    audioPath:data.audioPath || null,
+    audioUrl:data.audioUrl || null,
     audioName:String(data.audioName || ""),
     audioBytes:Number(data.audioBytes || 0),
     audioMimeType:String(data.audioMimeType || ""),
@@ -982,13 +993,20 @@ async function openReader(i){
 
   releaseCurrentAudio();
 
-  if(p.audioId){
+  if(p.audioPath || p.audioUrl || p.audioId){
     try{
-      const audio = await getAudioBytes(p.audioId);
-      currentAudioUrl = URL.createObjectURL(
-        new Blob([audio.bytes],{type:p.audioMimeType || audio.mimeType})
-      );
-      readerAudio.src = currentAudioUrl;
+      if(p.audioPath){
+        readerAudio.src = await getDownloadURL(storageRef(storage,p.audioPath));
+      }else if(p.audioUrl){
+        readerAudio.src = p.audioUrl;
+      }else{
+        // Backward compatibility for recordings saved by the older Firestore chunk uploader.
+        const audio = await getAudioBytes(p.audioId);
+        currentAudioUrl = URL.createObjectURL(
+          new Blob([audio.bytes],{type:p.audioMimeType || audio.mimeType})
+        );
+        readerAudio.src = currentAudioUrl;
+      }
       readerAudioWrap.style.display = "block";
     }catch(error){
       console.error("Could not load audio:", error?.code, error?.message, error);
@@ -1021,7 +1039,7 @@ function refreshReaderButtons(){
 function openInfoModal(){
   if(currentIndex < 0 || currentIndex >= poems.length) return;
   const p = poems[currentIndex];
-  const audioInfo = p.audioId
+  const audioInfo = (p.audioId || p.audioPath || p.audioUrl)
     ? `<br><br><strong>Audio:</strong> ${esc(p.audioName || "Attached recording")} (${(p.audioBytes/1024/1024).toFixed(2)} MB)`
     : "";
 
@@ -1268,110 +1286,67 @@ async function compressAudioUnderLimit(file){
 
 async function uploadAudioToFirestore(file){
   if(!file) return null;
-  if(!auth.currentUser) throw new Error("Editor authentication is required.");
+  const user = auth.currentUser;
+  if(!user || !isApprovedAdmin(user)) throw new Error("Verified administrator authentication is required.");
+  if(!file.type.startsWith("audio/")) throw new Error("Choose an audio file.");
+  if(file.size > MAX_AUDIO_UPLOAD_BYTES) throw new Error("Audio files must be 100 MB or smaller.");
 
-  console.log("AUDIO SELECTED", file.name, file.size, file.type);
-  setAudioProcessing(true,"Preparing recording…");
-
-  const prepared = await compressAudioUnderLimit(file);
-  const bytes = new Uint8Array(await prepared.blob.arrayBuffer());
-
-  console.log("FINAL AUDIO SIZE", bytes.byteLength);
-
-  if(bytes.byteLength > AUDIO_MAX_BYTES){
-    throw new Error("Final audio is still larger than 5 MB.");
-  }
-
-  /*
-    Create a dedicated media ID.
-    Then write metadata + ALL chunks in a single batch.
-    The batch is atomic: either everything commits, or nothing does,
-    so a failed audio upload can never leave orphaned chunks.
-  */
-  const mediaRef = doc(mediaCollection);
-  const mediaId = mediaRef.id;
-  const chunkCount = Math.ceil(bytes.byteLength / AUDIO_CHUNK_BYTES);
-
-  console.log("CHUNK COUNT", chunkCount, "CHUNK SIZE", AUDIO_CHUNK_BYTES);
-
-  const batch = writeBatch(db);
-
-  batch.set(mediaRef,{
-    type:"audio",
-    name:prepared.name,
-    mimeType:prepared.mimeType,
-    bytes:bytes.byteLength,
-    originalName:file.name || "audio",
-    originalBytes:file.size,
-    compressed:prepared.compressed,
-    bitrate:prepared.bitrate || null,
-    chunkBytes:AUDIO_CHUNK_BYTES,
-    chunkCount,
-    createdBy:auth.currentUser.uid,
-    createdAt:serverTimestamp()
+  setAudioProcessing(true,"Uploading audio securely…");
+  const safeName = String(file.name || "recording").replace(/[^a-zA-Z0-9._-]/g,"_") || "recording";
+  const audioPath = "poetry-audio/" + user.uid + "/" + Date.now() + "_" + safeName;
+  const ref = storageRef(storage,audioPath);
+  const task = uploadBytesResumable(ref,file,{
+    contentType:file.type,
+    customMetadata:{
+      ownerUid:user.uid,
+      ownerEmail:ADMIN_EMAIL
+    }
   });
 
-  for(let seq=0; seq<chunkCount; seq++){
-    const start = seq * AUDIO_CHUNK_BYTES;
-    const end = Math.min(bytes.byteLength,start + AUDIO_CHUNK_BYTES);
-    const chunk = bytes.slice(start,end);
-    const chunkId = `${mediaId}_${String(seq).padStart(4,"0")}`;
-
-    setAudioProcessing(
-      true,
-      `Preparing audio chunk ${seq + 1}/${chunkCount}…`
-    );
-
-    batch.set(
-      doc(db,AUDIO_CHUNKS_COLLECTION,chunkId),
-      {
-        mediaId,
-        seq,
-        bytes:Bytes.fromUint8Array(chunk),
-        createdBy:auth.currentUser.uid,
-        createdAt:serverTimestamp()
-      }
-    );
-  }
-
-  console.log("FIRESTORE METADATA WRITE", mediaId);
-  console.log("FIRESTORE CHUNK WRITE", `${chunkCount} chunk(s) queued in one batch`);
-  setAudioProcessing(true,"Saving recording to Firestore…");
-
   try{
-    await batch.commit();
+    await new Promise((resolve,reject)=>{
+      task.on("state_changed",snapshot=>{
+        const percent = snapshot.totalBytes
+          ? Math.round(snapshot.bytesTransferred / snapshot.totalBytes * 100)
+          : 0;
+        setAudioProcessing(true,"Uploading audio… " + percent + "%");
+      },reject,resolve);
+    });
+    const audioUrl = await getDownloadURL(task.snapshot.ref);
+    setAudioProcessing(false,"Audio uploaded.");
+    return {
+      path:audioPath,
+      url:audioUrl,
+      name:safeName,
+      bytes:file.size,
+      mimeType:file.type
+    };
   }catch(error){
-    console.error("FIRESTORE CHUNK WRITE FAILED", { code:error?.code, message:error?.message });
+    setAudioProcessing(false);
     throw error;
   }
-
-  console.log("FINAL SUCCESS", mediaId, `${bytes.byteLength} bytes`, `${chunkCount} chunk(s)`);
-  setAudioProcessing(false,"Recording saved.");
-  return {
-    id:mediaId,
-    name:prepared.name,
-    bytes:bytes.byteLength,
-    mimeType:prepared.mimeType,
-    chunkCount
-  };
 }
 
-async function deleteMediaFromFirestore(mediaId){
-  if(!mediaId) return;
-
+async function deleteMediaFromFirestore(mediaId,audioPath){
   try{
-    const metaSnap = await getDoc(doc(db,"poetryMedia",mediaId));
-    const chunkCount = Number(metaSnap.data()?.chunkCount || 0);
-
-    const batch = writeBatch(db);
-
-    for(let seq=0; seq<chunkCount; seq++){
-      const chunkId = `${mediaId}_${String(seq).padStart(4,"0")}`;
-      batch.delete(doc(db,AUDIO_CHUNKS_COLLECTION,chunkId));
+    if(audioPath){
+      await deleteObject(storageRef(storage,audioPath));
     }
 
-    batch.delete(doc(db,"poetryMedia",mediaId));
-    await batch.commit();
+    // Legacy chunked recordings are still cleaned up when their old IDs are present.
+    if(mediaId){
+      const metaSnap = await getDoc(doc(db,"poetryMedia",mediaId));
+      const chunkCount = Number(metaSnap.data()?.chunkCount || 0);
+      const batch = writeBatch(db);
+
+      for(let seq=0; seq<chunkCount; seq++){
+        const chunkId = `${mediaId}_${String(seq).padStart(4,"0")}`;
+        batch.delete(doc(db,AUDIO_CHUNKS_COLLECTION,chunkId));
+      }
+
+      batch.delete(doc(db,"poetryMedia",mediaId));
+      await batch.commit();
+    }
   }catch(error){
     console.warn("Could not delete audio completely:", error?.code, error?.message, error);
   }
@@ -1409,14 +1384,16 @@ async function savePoem(){
     };
 
     if(uploadedAudio){
-      poemData.audioId = uploadedAudio.id;
+      poemData.audioPath = uploadedAudio.path;
+      poemData.audioUrl = uploadedAudio.url;
       poemData.audioName = uploadedAudio.name;
       poemData.audioBytes = uploadedAudio.bytes;
       poemData.audioMimeType = uploadedAudio.mimeType;
-      poemData.audioChunkCount = uploadedAudio.chunkCount;
-    }else if(editingAudioId){
+    }else if(editingId){
       const existing = poems.find(p=>p.id===editingId);
-      poemData.audioId = editingAudioId;
+      if(existing?.audioPath) poemData.audioPath = existing.audioPath;
+      if(existing?.audioUrl) poemData.audioUrl = existing.audioUrl;
+      if(existing?.audioId) poemData.audioId = existing.audioId;
       poemData.audioName = existing?.audioName || "";
       poemData.audioBytes = existing?.audioBytes || 0;
       poemData.audioMimeType = existing?.audioMimeType || "";
@@ -1430,8 +1407,8 @@ async function savePoem(){
 
       await updateDoc(doc(db,"poems",editingId),poemData);
 
-      if(uploadedAudio && oldPoem?.audioId && oldPoem.audioId !== uploadedAudio.id){
-        await deleteMediaFromFirestore(oldPoem.audioId);
+      if(uploadedAudio && (oldPoem?.audioPath || oldPoem?.audioId)){
+        await deleteMediaFromFirestore(oldPoem.audioId,oldPoem.audioPath);
       }
     }else{
       await addDoc(poemsCollection,{
@@ -1456,8 +1433,8 @@ async function savePoem(){
 
     // If audio was saved but the poem save failed, clean the audio back out
     // so nothing orphaned is left in Firestore.
-    if(uploadedAudio?.id){
-      await deleteMediaFromFirestore(uploadedAudio.id);
+    if(uploadedAudio?.path){
+      await deleteMediaFromFirestore(null,uploadedAudio.path);
     }
 
     const message = error?.code === "permission-denied"
@@ -1517,7 +1494,7 @@ async function deleteCurrent(){
 
   try{
     await deleteDoc(doc(db,"poems",p.id));
-    if(p.audioId) await deleteMediaFromFirestore(p.audioId);
+    if(p.audioId || p.audioPath) await deleteMediaFromFirestore(p.audioId,p.audioPath);
 
     await loadPoems();
 
