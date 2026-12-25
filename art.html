@@ -2252,7 +2252,10 @@ async function compressVideo(file){
 }
 
 async function prepareMedia(file){
-  if(isVideoFile(file)) return compressVideo(file);
+  if(isVideoFile(file)){
+    // Avoid a slow real-time transcode when the original video already fits Storage limits.
+    return file.size <= MAX_VIDEO_BYTES ? file : compressVideo(file);
+  }
   if(isImageFile(file)) return compressImage(file);
   throw new Error("Unsupported file type. Please select an image or video.");
 }
