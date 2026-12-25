@@ -7,7 +7,7 @@ service cloud.firestore {
         && request.auth.uid == 'tKMN9HAadZXu92p3xxvRbzdjpYj2';
     }
 
-    // Public gallery reads; only the configured Firebase UID can change metadata.
+    // Art / Story of a Shutterbug. Cloudinary stores actual media files.
     match /media/{mediaId} {
       allow read: if true;
       allow create, update: if isSiteAdmin()
@@ -18,7 +18,28 @@ service cloud.firestore {
       allow delete: if isSiteAdmin();
     }
 
-    // Deny access to collections not yet migrated to this shared project.
+    // Poetry: visitors can read published poems only.
+    match /poems/{poemId} {
+      allow read: if resource.data.published == true;
+      allow create, update: if isSiteAdmin()
+        && request.resource.data.published == true
+        && request.resource.data.uploadedBy == request.auth.uid;
+      allow delete: if isSiteAdmin();
+    }
+
+    // Legacy chunked poem audio is public playback data.
+    // New audio recordings are stored in Cloudinary; these collections remain
+    // for legacy migration and playback compatibility.
+    match /poetryMedia/{mediaId} {
+      allow read: if true;
+      allow create, update, delete: if isSiteAdmin();
+    }
+    match /poetryAudioChunks/{chunkId} {
+      allow read: if true;
+      allow create, update, delete: if isSiteAdmin();
+    }
+
+    // Deny all collections until their page migration adds explicit rules.
     match /{document=**} {
       allow read, write: if false;
     }
