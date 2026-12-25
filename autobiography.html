@@ -476,6 +476,7 @@
             <span class="header-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"></rect><path d="M8 11V8.5A4 4 0 0 1 12 4.5A4 4 0 0 1 16 8.5V11"></path></svg></span>
             <span class="header-label">Admin</span>
           </button>
+          <button id="adminLockToggle" type="button" class="header-button hidden" aria-label="Lock admin">Lock</button>
           <button id="infoBtn" class="inline-flex h-11 w-11 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-700 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100" aria-label="About this archive">i</button>
           <button id="themeToggle" class="header-button h-11 w-11 p-0" aria-label="Toggle dark mode">
             <span id="themeIcon" class="header-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 0 1 11.2 3a9 9 0 1 0 9.8 9.8Z"></path></svg></span>
@@ -670,6 +671,7 @@
     const infoModal = document.getElementById('infoModal');
     const closeInfo = document.getElementById('closeInfo');
     const adminToggle = document.getElementById('adminToggle');
+    const adminLockToggle = document.getElementById('adminLockToggle');
     const adminModal = document.getElementById('adminModal');
     const adminPasswordInput = document.getElementById('adminPasswordInput');
     const cancelAdminBtn = document.getElementById('cancelAdminBtn');
@@ -1443,11 +1445,12 @@
       if (!adminToggle) return;
       const adminState = getCurrentAdminState();
       const isAdmin = adminState.isAdmin;
-      adminToggle.innerHTML = `<span class="header-icon" aria-hidden="true">${getLockIconSvg(isAdmin)}</span><span class="header-label">Admin</span>`;
+      adminToggle.innerHTML = `<span class="header-icon" aria-hidden="true">${getLockIconSvg(isAdmin)}</span><span class="header-label">${isAdmin ? 'Upload' : 'Admin'}</span>`;
       adminToggle.classList.toggle('is-unlocked', isAdmin);
-      adminToggle.setAttribute('aria-label', isAdmin ? 'Admin unlocked' : 'Admin');
+      adminToggle.setAttribute('aria-label', isAdmin ? 'Open upload tools' : 'Admin login');
       adminToggle.setAttribute('aria-pressed', String(isAdmin));
-      adminToggle.title = isAdmin ? 'Signed in as administrator' : 'Admin login';
+      adminToggle.title = isAdmin ? 'Open upload tools' : 'Sign in as administrator';
+      if (adminLockToggle) adminLockToggle.classList.toggle('hidden', !isAdmin);
     }
 
     function normalizeSectionRoute(sectionId) {
@@ -2566,21 +2569,32 @@
     infoBtn.addEventListener('click',()=>{ infoModal.classList.remove('hidden'); infoModal.classList.add('flex'); });
     closeInfo.addEventListener('click',()=>{ infoModal.classList.add('hidden'); infoModal.classList.remove('flex'); });
     infoModal.addEventListener('click',(e)=>{ if(e.target===infoModal){ infoModal.classList.add('hidden'); infoModal.classList.remove('flex'); } });
-    adminToggle.addEventListener('click', async ()=>{
+    adminToggle.addEventListener('click', ()=>{
       if (isCurrentUserAdmin()) {
-        try {
-          await signOut(auth);
-          adminUser = null;
-          adminOpen = false;
-          setAdminUI();
-          showToast('Admin locked');
-        } catch (error) {
-          console.error(error);
-          showToast('Could not lock admin');
+        const composer = entriesEl.querySelector('.admin-form-card, .timeline-admin-form, form[data-admin-form]');
+        if (composer) {
+          composer.scrollIntoView({behavior:'smooth', block:'center'});
+        } else {
+          entriesEl.scrollIntoView({behavior:'smooth', block:'start'});
         }
         return;
       }
       openAdminModal();
+    });
+
+    adminLockToggle?.addEventListener('click', async ()=>{
+      try {
+        await signOut(auth);
+        adminUser = null;
+        adminOpen = false;
+        appState.admin.user = null;
+        appState.admin.isAdmin = false;
+        setAdminUI();
+        showToast('Admin locked');
+      } catch (error) {
+        console.error('Admin sign-out failed:', error);
+        showToast('Could not lock admin');
+      }
     });
     unlockAdminBtn.addEventListener('click', async ()=>{
       const email = String(adminEmailInput?.value || '').trim();
