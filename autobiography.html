@@ -1313,6 +1313,7 @@
           if (batchCount) await batch.commit();
           summary[definition.source] = { sourceCount: sourceSnapshot.size, copied };
         }
+        try { localStorage.setItem('life-earthian-shared-migration-v1', 'complete'); } catch {}
         return summary;
       })();
 
