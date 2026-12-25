@@ -520,7 +520,7 @@ textarea.field{min-height:120px;resize:vertical}
       <input class="field" id="poemTitleInput" type="text" placeholder="Poem title" />
       <textarea class="field" id="poemContentInput" placeholder="Write poem content here..."></textarea>
 <input class="field" id="poemAudioInput" type="file" accept="audio/*" />
-<div class="helper">Optional: attach an audio recording. Files upload directly to Firebase Storage with live progress (up to 100 MB), instead of being re-encoded and split into Firestore chunks.</div>
+<div class="helper">Optional: attach an audio recording. Audio uploads to Cloudinary with live progress (up to 100 MB); Firestore stores the poem details and playback URL.</div>
 <div class="audio-processing-note" id="audioProcessingNote"></div>
     </div>
     <div>
@@ -599,9 +599,10 @@ textarea.field{min-height:120px;resize:vertical}
 <div class="modal" id="adminModal" aria-hidden="true">
   <div class="modal-card">
     <div class="modal-title">Admin Login</div>
-    <div class="modal-text">Sign in with your Firebase admin email and password to unlock editing and deletion tools.</div>
+    <div class="modal-text">Sign in with your administrator Google account or password to unlock editing and deletion tools.</div>
     <input class="field" id="adminEmailInput" type="email" placeholder="Admin email" autocomplete="username" />
-<input class="field" id="adminPasswordInput" type="password" placeholder="Password" autocomplete="current-password" />
+    <input class="field" id="adminPasswordInput" type="password" placeholder="Password" autocomplete="current-password" />
+    <button class="modal-btn" id="googleAdminBtn" type="button" style="width:100%;margin-top:10px;">Continue with Google</button>
     <div class="modal-row">
       <button class="modal-btn" id="cancelAdminBtn">Cancel</button>
       <button class="modal-btn" id="unlockAdminBtn">Unlock</button>
@@ -624,6 +625,8 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/12.18.0/fireba
 import {
   getAuth,
   signInWithEmailAndPassword,
+  GoogleAuthProvider,
+  signInWithPopup,
   sendEmailVerification,
   signOut,
   onAuthStateChanged
@@ -645,7 +648,6 @@ import {
 import {
   getStorage,
   ref as storageRef,
-  uploadBytesResumable,
   getDownloadURL,
   deleteObject
 } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-storage.js";
@@ -664,6 +666,9 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 const storage = getStorage(app);
 const ADMIN_EMAIL = "sudipsubedi1024@gmail.com";
+const CLOUDINARY_CLOUD_NAME = "wv41qjvs";
+const CLOUDINARY_UPLOAD_PRESET = "story_of_shutterbug_upload";
+const CLOUDINARY_UPLOAD_URL = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/auto/upload`;
 const MAX_AUDIO_UPLOAD_BYTES = 100 * 1024 * 1024;
 
 function isApprovedAdmin(user){
@@ -996,10 +1001,10 @@ async function openReader(i){
 
   if(p.audioPath || p.audioUrl || p.audioId){
     try{
-      if(p.audioPath){
-        readerAudio.src = await getDownloadURL(storageRef(storage,p.audioPath));
-      }else if(p.audioUrl){
+      if(p.audioUrl){
         readerAudio.src = p.audioUrl;
+      }else if(p.audioPath){
+        readerAudio.src = await getDownloadURL(storageRef(storage,p.audioPath));
       }else{
         // Backward compatibility for recordings saved by the older Firestore chunk uploader.
         const audio = await getAudioBytes(p.audioId);
@@ -1291,41 +1296,44 @@ async function compressAudioUnderLimit(file){
   }
 }
 
-async function uploadAudioToFirestore(file){
+async function uploadAudioToCloudinary(file){
   if(!file) return null;
   const user = auth.currentUser;
   if(!user || !isApprovedAdmin(user)) throw new Error("Verified administrator authentication is required.");
   if(!file.type.startsWith("audio/")) throw new Error("Choose an audio file.");
   if(file.size > MAX_AUDIO_UPLOAD_BYTES) throw new Error("Audio files must be 100 MB or smaller.");
 
-  setAudioProcessing(true,"Uploading audio securely…");
+  setAudioProcessing(true,"Uploading audio to Cloudinary…");
   const safeName = String(file.name || "recording").replace(/[^a-zA-Z0-9._-]/g,"_") || "recording";
-  const audioPath = "poetry-audio/" + user.uid + "/" + Date.now() + "_" + safeName;
-  const ref = storageRef(storage,audioPath);
-  const task = uploadBytesResumable(ref,file,{
-    contentType:file.type,
-    customMetadata:{
-      ownerUid:user.uid,
-      ownerEmail:ADMIN_EMAIL
-    }
-  });
+  const form = new FormData();
+  form.append("file",file,safeName);
+  form.append("upload_preset",CLOUDINARY_UPLOAD_PRESET);
 
   try{
-    await new Promise((resolve,reject)=>{
-      task.on("state_changed",snapshot=>{
-        const percent = snapshot.totalBytes
-          ? Math.round(snapshot.bytesTransferred / snapshot.totalBytes * 100)
-          : 0;
-        setAudioProcessing(true,"Uploading audio… " + percent + "%");
-      },reject,resolve);
+    const result = await new Promise((resolve,reject)=>{
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST",CLOUDINARY_UPLOAD_URL,true);
+      xhr.upload.onprogress = event => {
+        if(event.lengthComputable){
+          const percent = Math.round(event.loaded / event.total * 100);
+          setAudioProcessing(true,"Uploading audio to Cloudinary… " + percent + "%");
+        }
+      };
+      xhr.onload = ()=>{
+        let data = {};
+        try{ data = JSON.parse(xhr.responseText || "{}"); }catch{}
+        if(xhr.status >= 200 && xhr.status < 300 && data.secure_url) resolve(data);
+        else reject(new Error(data?.error?.message || `Cloudinary returned HTTP ${xhr.status}.`));
+      };
+      xhr.onerror = ()=>reject(new Error("Network error while uploading audio to Cloudinary."));
+      xhr.send(form);
     });
-    const audioUrl = await getDownloadURL(task.snapshot.ref);
-    setAudioProcessing(false,"Audio uploaded.");
+    setAudioProcessing(false,"Audio uploaded to Cloudinary.");
     return {
-      path:audioPath,
-      url:audioUrl,
+      url:result.secure_url,
+      publicId:result.public_id || "",
       name:safeName,
-      bytes:file.size,
+      bytes:Number(result.bytes) || file.size,
       mimeType:file.type
     };
   }catch(error){
@@ -1379,7 +1387,7 @@ async function savePoem(){
 
   try{
     if(poemAudioInput.files?.length){
-      uploadedAudio = await uploadAudioToFirestore(poemAudioInput.files[0]);
+      uploadedAudio = await uploadAudioToCloudinary(poemAudioInput.files[0]);
     }
 
     const poemData = {
@@ -1391,8 +1399,8 @@ async function savePoem(){
     };
 
     if(uploadedAudio){
-      poemData.audioPath = uploadedAudio.path;
       poemData.audioUrl = uploadedAudio.url;
+      poemData.audioPublicId = uploadedAudio.publicId;
       poemData.audioName = uploadedAudio.name;
       poemData.audioBytes = uploadedAudio.bytes;
       poemData.audioMimeType = uploadedAudio.mimeType;
@@ -1400,6 +1408,7 @@ async function savePoem(){
       const existing = poems.find(p=>p.id===editingId);
       if(existing?.audioPath) poemData.audioPath = existing.audioPath;
       if(existing?.audioUrl) poemData.audioUrl = existing.audioUrl;
+      if(existing?.audioPublicId) poemData.audioPublicId = existing.audioPublicId;
       if(existing?.audioId) poemData.audioId = existing.audioId;
       poemData.audioName = existing?.audioName || "";
       poemData.audioBytes = existing?.audioBytes || 0;
@@ -1440,9 +1449,8 @@ async function savePoem(){
 
     // If audio was saved but the poem save failed, clean the audio back out
     // so nothing orphaned is left in Firestore.
-    if(uploadedAudio?.path){
-      await deleteMediaFromFirestore(null,uploadedAudio.path);
-    }
+    // Cloudinary files cannot be deleted from browser code. A server-side
+    // signature is required for deletion; preserve the upload for recovery.
 
     const message = error?.code === "permission-denied"
       ? "Firestore denied the save. Deploy the Poetry Firestore rules and try again."
@@ -1538,6 +1546,30 @@ adminToggle.addEventListener("click",()=>{
 });
 
 document.getElementById("unlockAdminBtn").addEventListener("click",unlockAdmin);
+document.getElementById("googleAdminBtn").addEventListener("click",async ()=>{
+  const button=document.getElementById("googleAdminBtn");
+  button.disabled=true;
+  showToast("Opening Google sign-in…",5000);
+  try{
+    const provider=new GoogleAuthProvider();
+    provider.setCustomParameters({prompt:"select_account",login_hint:ADMIN_EMAIL});
+    const credential=await signInWithPopup(auth,provider);
+    await credential.user.reload();
+    await credential.user.getIdToken(true);
+    if(!isApprovedAdmin(auth.currentUser || credential.user)){
+      await signOut(auth);
+      showToast(`Access is restricted to the verified administrator: ${ADMIN_EMAIL}.`,5000);
+      return;
+    }
+    closeAdminModal();
+    showToast("Admin access unlocked.");
+  }catch(error){
+    console.error("Google admin sign-in failed:",error);
+    showToast(error?.message || "Google sign-in failed.",5000);
+  }finally{
+    button.disabled=false;
+  }
+});
 document.getElementById("cancelAdminBtn").addEventListener("click",closeAdminModal);
 document.getElementById("savePoemBtn").addEventListener("click",savePoem);
 document.getElementById("clearPoemBtn").addEventListener("click",clearForm);
