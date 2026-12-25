@@ -720,6 +720,13 @@ import {
   deleteDoc,
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
+import {
+  getStorage,
+  ref as storageRef,
+  uploadBytesResumable,
+  getDownloadURL,
+  deleteObject
+} from "https://www.gstatic.com/firebasejs/12.18.0/firebase-storage.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCjpJJ9w42f68UKbrccGqEj9nre2wh9pYQ",
@@ -733,13 +740,10 @@ const firebaseConfig = {
 const firebaseApp = initializeApp(firebaseConfig);
 const auth = getAuth(firebaseApp);
 const db = getFirestore(firebaseApp);
+const storage = getStorage(firebaseApp);
 
-const ADMIN_UID = "tKMN9HAadZXu92p3xxvRbzdjpYj2";
-const CLOUDINARY_CLOUD_NAME = "wv41qjvs";
-const CLOUDINARY_UPLOAD_PRESET = "story_of_shutterbug_upload";
-const CLOUDINARY_UPLOAD_URL =
-  `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/auto/upload`;
-
+const ADMIN_EMAIL = "sudipsubedi1024@gmail.com";
+const CLOUDINARY_CLOUD_NAME = "wv41qjvs"; // kept for previously uploaded gallery items
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const MAX_VIDEO_BYTES = 100 * 1024 * 1024;
 const MEDIA_COLLECTION = "media";
@@ -810,7 +814,11 @@ function isImageFile(file){
 }
 
 function isAdminUser(user){
-  return Boolean(user && user.uid === ADMIN_UID);
+  return Boolean(
+    user &&
+    String(user.email || "").trim().toLowerCase() === ADMIN_EMAIL &&
+    user.emailVerified === true
+  );
 }
 
 function normalizeFirestoreItem(snapshot){
@@ -838,7 +846,8 @@ function normalizeFirestoreItem(snapshot){
     bytes: Number(data.bytes) || 0,
     uploadedAt: data.uploadedAt || null,
     uploadedBy: data.uploadedBy || "",
-    source: "cloudinary"
+    storagePath: data.storagePath || "",
+    source: data.storagePath ? "firebase-storage" : "cloudinary"
   };
 }
 
@@ -1310,8 +1319,8 @@ function updateInfoPanel(item){
   const signedInUser = auth.currentUser || currentUser;
   const canDelete=Boolean(
     item?.id &&
-    item?.source === "cloudinary" &&
-    signedInUser?.uid === ADMIN_UID &&
+    ["firebase-storage", "cloudinary"].includes(item?.source) &&
+    isAdminUser(signedInUser) &&
     adminVerified &&
     !isAdminLocked()
   );
@@ -1910,6 +1919,8 @@ function openAuth(message="", mode="login"){
   authOverlay.classList.add("open");
   authOverlay.setAttribute("aria-hidden","false");
   authStatus.textContent = message;
+  authEmail.value = ADMIN_EMAIL;
+  authEmail.readOnly = true;
   authPassword.value = "";
   setTimeout(() => authEmail.focus(), 50);
 }
@@ -1973,15 +1984,17 @@ authForm.addEventListener("submit", async event => {
   authStatus.textContent = authMode === "unlock" ? "Unlocking…" : "Signing in…";
 
   try{
-    const credential = await signInWithEmailAndPassword(auth, email, password);
+    const credential = await signInWithEmailAndPassword(auth, ADMIN_EMAIL, password);
     const user = credential.user;
+    await user.reload();
+    await user.getIdToken(true);
 
-    if(!isAdminUser(user)){
+    if(!isAdminUser(auth.currentUser || user)){
       await signOut(auth);
-      throw new Error("This Firebase account is not the authorized site administrator.");
+      throw new Error("This email must be verified in Firebase before admin access is granted.");
     }
 
-    currentUser = user;
+    currentUser = auth.currentUser || user;
     adminVerified = true;
     setAdminLocked(false);
 
@@ -2235,37 +2248,48 @@ function updateProgress(percent,message){
   adminStatus.textContent = message || `Uploading… ${pct}%`;
 }
 
-function uploadToCloudinary(file){
-  return new Promise((resolve,reject) => {
-    const form = new FormData();
-    form.append("file",file);
-    form.append("upload_preset",CLOUDINARY_UPLOAD_PRESET);
+async function uploadToFirebaseStorage(file, title, category){
+  const user = auth.currentUser;
+  if(!user || !isAdminUser(user)) throw new Error("Verified administrator sign-in is required.");
 
-    const xhr = new XMLHttpRequest();
-    xhr.open("POST",CLOUDINARY_UPLOAD_URL,true);
-    xhr.timeout = 0;
-
-    xhr.upload.onprogress = event => {
-      if(event.lengthComputable){
-        const uploadPercent = (event.loaded / event.total) * 100;
-        updateProgress(5 + uploadPercent * 0.88,`Uploading to Cloudinary… ${Math.round(uploadPercent)}%`);
-      }
-    };
-
-    xhr.onload = () => {
-      let data = {};
-      try{ data = JSON.parse(xhr.responseText || "{}"); }catch{}
-      if(xhr.status >= 200 && xhr.status < 300){
-        resolve(data);
-      }else{
-        reject(new Error(data?.error?.message || `Cloudinary returned HTTP ${xhr.status}.`));
-      }
-    };
-
-    xhr.onerror = () => reject(new Error("Network error while uploading to Cloudinary."));
-    xhr.onabort = () => reject(new Error("Upload was cancelled."));
-    xhr.send(form);
+  const safeName = safeFilename(file.name || "media");
+  const storagePath = `gallery/${user.uid}/${Date.now()}_${crypto.randomUUID()}_${safeName}`;
+  const fileRef = storageRef(storage, storagePath);
+  const contentType = file.type || (isVideoFile(file) ? "video/webm" : "image/jpeg");
+  const task = uploadBytesResumable(fileRef, file, {
+    contentType,
+    customMetadata: {
+      ownerUid: user.uid,
+      ownerEmail: ADMIN_EMAIL,
+      title: String(title || "").slice(0, 160),
+      category: String(category || "Other").slice(0, 40)
+    }
   });
+
+  await new Promise((resolve,reject) => {
+    task.on("state_changed", snapshot => {
+      const pct = snapshot.totalBytes
+        ? (snapshot.bytesTransferred / snapshot.totalBytes) * 100
+        : 0;
+      updateProgress(5 + pct * 0.88, `Uploading securely… ${Math.round(pct)}%`);
+    }, reject, resolve);
+  });
+
+  const secureUrl = await getDownloadURL(task.snapshot.ref);
+  const video = isVideoFile(file);
+  const match = safeName.match(/\.([^.]+)$/);
+  const format = (match?.[1] || (video ? "webm" : "jpg")).toLowerCase();
+
+  return {
+    secure_url: secureUrl,
+    storagePath,
+    resource_type: video ? "video" : "image",
+    format,
+    width: 640,
+    height: 360,
+    bytes: file.size,
+    original_filename: safeName.replace(/\.[^.]+$/, "")
+  };
 }
 
 adminForm.addEventListener("submit",async event => {
@@ -2308,12 +2332,11 @@ adminForm.addEventListener("submit",async event => {
       throw new Error(`${video ? "Video" : "Image"} is still larger than the ${video ? "100 MB" : "10 MB"} limit after compression.`);
     }
 
-    updateProgress(4,"Uploading to Cloudinary…");
-    const result = await uploadToCloudinary(preparedFile);
+    updateProgress(4,"Uploading securely to Firebase Storage…");
+    const result = await uploadToFirebaseStorage(preparedFile, title, category);
 
-    console.log("CLOUDINARY RESPONSE",result);
-    if(!result?.secure_url){
-      throw new Error("Cloudinary did not return a usable media URL.");
+    if(!result?.secure_url || !result?.storagePath){
+      throw new Error("Firebase Storage did not return a usable media URL.");
     }
 
     const resourceType = result.resource_type || (video ? "video" : "image");
@@ -2329,8 +2352,9 @@ adminForm.addEventListener("submit",async event => {
       title,
       filename,
       original_filename: originalFile.name,
-      public_id: result.public_id || "",
+      public_id: "",
       secure_url: result.secure_url,
+      storagePath: result.storagePath,
       resource_type: resourceType,
       format: String(result.format || ext(preparedFile.name)).toLowerCase(),
       width,
@@ -2351,7 +2375,7 @@ adminForm.addEventListener("submit",async event => {
     setTimeout(() => {
       adminProgress.style.display = "none";
       if(adminOverlay.classList.contains("open")){
-        adminStatus.textContent = "Uploaded successfully to Cloudinary and added to the shared gallery.";
+        adminStatus.textContent = "Uploaded securely and added to the shared gallery.";
       }
     },900);
 
@@ -2390,8 +2414,10 @@ deleteBtn.addEventListener("click",()=>{
   const item=currentViewerItem();
   if(!item?.id) return;
 
-  document.getElementById("deleteMessage").textContent=
-    `Remove “${item.title||item.f||"this item"}” from the website? This will delete its Firestore gallery record, so it disappears from the shared gallery. The original Cloudinary file will remain safely stored in Cloudinary.`;
+  document.getElementById("deleteMessage").textContent =
+    item.storagePath
+      ? `Permanently delete “${item.title || item.f || "this item"}” from Firebase Storage and the shared gallery?`
+      : `Remove “${item.title || item.f || "this item"}” from the shared gallery? The original Cloudinary file will remain stored in Cloudinary.`;
   deleteDialog.classList.add("open");
   deleteDialog.setAttribute("aria-hidden","false");
 });
@@ -2404,21 +2430,21 @@ deleteCancel.addEventListener("click",()=>{
 deleteConfirm.addEventListener("click",async()=>{
   const item=currentViewerItem();
 
-  // Never delete directly from Cloudinary in the frontend. For this
-  // scenario we only remove the Firestore gallery record. Firestore Rules
-  // independently enforce the same admin UID on the server.
+  // New uploads use Firebase Storage with rules-based authorization.
+  // Legacy Cloudinary files are left in Cloudinary while their gallery
+  // records can be removed from this page.
   const signedInUser = auth.currentUser || currentUser;
-  if(!item?.id || item.source!=="cloudinary" || signedInUser?.uid !== ADMIN_UID || !adminVerified || isAdminLocked()){
+  if(!item?.id || !["firebase-storage", "cloudinary"].includes(item.source) || !isAdminUser(signedInUser) || !adminVerified || isAdminLocked()){
     const reason = !signedInUser
       ? "You are not signed in as the administrator."
-      : signedInUser.uid !== ADMIN_UID
-        ? "The signed-in Firebase account is not the authorized administrator."
+      : !isAdminUser(signedInUser)
+        ? "The signed-in Firebase email is not the verified administrator."
         : !item?.id
           ? "The selected media item has no Firestore document ID."
-          : item.source !== "cloudinary"
-            ? "The selected item is not a Firestore media item."
+          : !["firebase-storage", "cloudinary"].includes(item.source)
+            ? "The selected item is not a supported gallery item."
             : "Delete is not authorized.";
-    console.error("DELETE BLOCKED",{reason,item,currentUserUid:signedInUser?.uid,expectedAdminUid:ADMIN_UID});
+    console.error("DELETE BLOCKED",{reason,item,currentUserEmail:signedInUser?.email});
     document.getElementById("deleteMessage").textContent = `Delete blocked: ${reason}`;
     return;
   }
@@ -2428,7 +2454,10 @@ deleteConfirm.addEventListener("click",async()=>{
   deleteConfirm.textContent="Deleting…";
 
   try{
-    console.log("Deleting Firestore media document:",`media/${mediaId}`,item);
+    console.log("Deleting gallery item:", `media/${mediaId}`, item);
+    if(item.storagePath){
+      await deleteObject(storageRef(storage, item.storagePath));
+    }
     await deleteDoc(doc(db,MEDIA_COLLECTION,mediaId));
 
     /*
