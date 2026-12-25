@@ -1274,6 +1274,9 @@
 
     async function migrateLegacyArchiveFirestore() {
       if (legacyArchiveMigrationPromise) return legacyArchiveMigrationPromise;
+      try {
+        if (localStorage.getItem('life-earthian-shared-migration-v1') === 'complete') return {};
+      } catch {}
 
       legacyArchiveMigrationPromise = (async () => {
         const definitions = [
