@@ -2,10 +2,21 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+    function isSiteAdmin() {
+      return request.auth != null
+        && request.auth.token.email == 'sudipsubedi1024@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    // Gallery entries are public to read; only the verified owner email can write.
     match /media/{mediaId} {
       allow read: if true;
-      allow create, update, delete: if request.auth != null
-        && request.auth.uid == 'tKMN9HAadZXu92p3xxvRbzdjpYj2';
+      allow create, update: if isSiteAdmin()
+        && request.resource.data.uploadedBy == request.auth.uid
+        && request.resource.data.uploadedByEmail == request.auth.token.email;
+      allow delete: if isSiteAdmin();
     }
+
+    // All other collections are denied unless explicitly added above.
   }
 }
