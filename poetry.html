@@ -624,7 +624,7 @@ textarea.field{min-height:120px;resize:vertical}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
 import { getAuth } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
-import { createUidAdminAuth } from "./shared-admin.js";
+import { createUidAdminAuth, bindUidAdminShortcut } from "./shared-admin.js";
 import {
   getFirestore,
   collection,
@@ -1625,6 +1625,23 @@ document.getElementById("darkToggle").addEventListener("click",toggleDark);
 reader.addEventListener("click",e=>{ if(e.target===reader) closeReader(); });
 adminModal.addEventListener("click",e=>{ if(e.target===adminModal) closeAdminModal(); });
 infoModal.addEventListener("click",e=>{ if(e.target===infoModal) closeInfoModal(); });
+
+bindUidAdminShortcut({
+  auth,
+  adminUid: ADMIN_UID,
+  onOpenLogin: () => {
+    if(adminModal.classList.contains("open")) adminPasswordInput.focus();
+    else openAdminModal();
+  },
+  onOpenDashboard: () => {
+    adminOpen = true;
+    setAdminUI();
+    adminPanel.classList.add("open");
+    adminToggle.style.display = "";
+    adminPanel.scrollIntoView({behavior:"smooth",block:"start"});
+    poemTitleInput.focus({preventScroll:true});
+  }
+});
 
 document.addEventListener("keydown",e=>{
   const adminShortcut=(e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase()==="e";
