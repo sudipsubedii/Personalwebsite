@@ -4189,3 +4189,61 @@ select {
         max-width: 100%;
     }
 }
+
+
+/* ==========================================================
+   CENTERED SECTION HEADINGS + PROVIDED LEADERSHIP LOGOS
+   ========================================================== */
+
+.section-heading,
+.section-heading .section__title,
+.section-heading .section__subtitle {
+    text-align: center !important;
+}
+
+#projects .section-header {
+    text-align: center !important;
+    padding-inline: 0;
+}
+
+#projects .section-header .section__title,
+#projects .section-header > span,
+#projects .section-header > p {
+    text-align: center !important;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+#projects .section-header > p {
+    max-width: 68ch;
+}
+
+.about__hero-copy h2 {
+    width: 100%;
+    text-align: center;
+}
+
+/* The HEX emblem is hexagonal, so keep it square rather than circle-cropping it. */
+.education-logo--hex {
+    border-radius: .7rem;
+    background: #fff;
+    overflow: hidden;
+}
+
+.education-logo--hex img {
+    object-fit: contain;
+    border-radius: .55rem;
+}
+
+/* Preserve the full circular Nepal Scouts emblem inside its frame. */
+.education-logo--contain img {
+    object-fit: contain;
+    padding: .12rem;
+    border-radius: 50%;
+}
+
+@media screen and (max-width: 767px) {
+    #projects .section-header {
+        padding-inline: 0;
+    }
+}
