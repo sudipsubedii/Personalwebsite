@@ -6292,3 +6292,120 @@ body.dark-theme .portfolio-preview-grid{
         max-width: 220px;
     }
 }
+
+
+/* Responsive hero v4: use flex instead of fragile grid placement at reduced widths. */
+@media screen and (min-width: 560px) and (max-width: 1023px) {
+    .home__container .home__content {
+        display: flex !important;
+        flex-flow: row nowrap !important;
+        align-items: center !important;
+        justify-content: space-between;
+        gap: clamp(12px, 2.5vw, 24px);
+        width: 100%;
+    }
+
+    .home__container .home__social {
+        order: 0 !important;
+        flex: 0 0 28px;
+        width: 28px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        margin: 0;
+        padding: 0;
+        transform: none;
+    }
+
+    .home__container .home__data {
+        order: 1 !important;
+        flex: 1 1 0%;
+        width: auto;
+        min-width: 0;
+        grid-column: auto;
+        grid-row: auto;
+        text-align: left;
+    }
+
+    .home__container .home__img {
+        order: 2 !important;
+        flex: 0 0 clamp(180px, 28vw, 250px);
+        width: clamp(180px, 28vw, 250px);
+        max-width: 250px;
+        min-width: 180px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        align-self: center;
+        grid-column: auto;
+        grid-row: auto;
+        margin: 0;
+    }
+
+    .home__container .home__blob {
+        display: block;
+        width: 100% !important;
+        max-width: 100%;
+        height: auto;
+    }
+}
+
+/* Narrow mobile: show a real, readable portrait above the introduction. */
+@media screen and (max-width: 559px) {
+    .home__container .home__content {
+        display: flex !important;
+        flex-direction: column !important;
+        flex-wrap: nowrap;
+        align-items: stretch;
+        gap: 1.25rem;
+        width: 100%;
+    }
+
+    .home__container .home__img {
+        order: -1 !important;
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        align-self: center;
+        width: min(70vw, 240px);
+        max-width: 240px;
+        min-width: 0;
+        margin: 0 auto;
+        grid-column: auto;
+        grid-row: auto;
+    }
+
+    .home__container .home__blob {
+        display: block;
+        width: 100% !important;
+        max-width: 240px;
+        height: auto;
+    }
+
+    .home__container .home__data {
+        order: 0 !important;
+        width: 100%;
+        min-width: 0;
+        grid-column: auto;
+        grid-row: auto;
+        text-align: center;
+    }
+
+    .home__container .home__social {
+        order: 1 !important;
+        display: flex;
+        flex-flow: row wrap;
+        align-items: center;
+        justify-content: center;
+        gap: .85rem;
+        width: auto;
+        max-width: 100%;
+        margin: .25rem auto 0;
+        grid-column: auto;
+        grid-row: auto;
+        transform: none;
+    }
+}
