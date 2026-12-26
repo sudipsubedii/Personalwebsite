@@ -2781,6 +2781,10 @@ function renderSlideshowMusicOptions(){
   if(slideshowMusicSelect.value) preferredSlideshowMusicId=slideshowMusicSelect.value;
 }
 
+slideshowMusicSelect?.addEventListener("change",()=>{
+  preferredSlideshowMusicId=slideshowMusicSelect.value||"";
+});
+
 function startSlideshowConfiguration(){
   if(!slideshowSettingsUnsubscribe){
     slideshowSettingsUnsubscribe=onSnapshot(
