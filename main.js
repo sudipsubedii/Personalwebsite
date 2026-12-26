@@ -296,7 +296,7 @@ if (themeButton) {
 /* ==================== Contact animations + form validation ==================== */
 
 // Fade-up entrance for elements with data-anim="fade-up"
-;(function) {
+;(function() {
     const els = document.querySelectorAll('[data-anim="fade-up"]')
     if (!els.length) return
     if (!('IntersectionObserver' in window)) {
@@ -323,7 +323,7 @@ cards.forEach(card => {
 
 });
 // Contact form: client-side validation + real backend submission
-;(function) {
+;(function() {
     const form = document.getElementById('contact-form')
     if (!form) return
 
