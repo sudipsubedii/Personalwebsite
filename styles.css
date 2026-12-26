@@ -6119,3 +6119,32 @@ body.dark-theme .portfolio-preview-grid{
     .portfolio__title{font-size:1.65rem}
 }
 
+/* Subtle author credit beneath the Beyond Engineering feature titles. */
+.portfolio__byline{
+    display:block;
+    margin-top:-.62rem;
+    margin-bottom:.7rem;
+    color:var(--text-color-light);
+    font-size:.72rem;
+    font-weight:650;
+    line-height:1.35;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+}
+.portfolio__data .portfolio__title{
+    margin-bottom:.65rem;
+}
+.portfolio__data .portfolio__byline + .portfolio__description{
+    margin-top:.15rem;
+}
+@media screen and (max-width:767px){
+    .portfolio__byline{
+        margin-top:-.3rem;
+        margin-bottom:.55rem;
+        font-size:.66rem;
+    }
+}
+@media(prefers-reduced-motion:reduce){
+    .portfolio__byline{transition:none}
+}
+
