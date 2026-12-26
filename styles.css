@@ -4529,3 +4529,12 @@ html.dark-theme #projects {
     transform: scale(.98);
 }
 
+
+
+/* One header label represents both the Research and Projects panels. */
+.nav__menu .nav__link.work-nav-active {
+    color: var(--first-color) !important;
+}
+.nav__menu .nav__link.work-nav-active .nav__icon {
+    color: var(--first-color) !important;
+}
