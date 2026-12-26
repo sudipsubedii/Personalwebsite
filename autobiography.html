@@ -444,6 +444,43 @@
       .folder-track, .folder-tab { transition:none !important; }
     }
 
+    .archive-back-home{
+      position:fixed;top:16px;left:16px;z-index:100;
+      display:inline-flex;align-items:center;justify-content:center;gap:8px;
+      min-height:44px;padding:0 15px;border:1px solid rgba(24,24,27,.12);
+      border-radius:999px;background:rgba(255,255,255,.94);color:#27272a;
+      box-shadow:0 8px 20px rgba(15,23,42,.08);font-size:12px;font-weight:700;
+      text-decoration:none;transition:transform .18s ease,box-shadow .18s ease;
+      backdrop-filter:blur(12px);
+    }
+    .archive-back-home:hover{transform:translateY(-1px);box-shadow:0 12px 26px rgba(15,23,42,.12)}
+    .archive-back-home svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+    .archive-about-btn{
+      display:inline-flex;align-items:center;justify-content:center;gap:8px;
+      height:44px;padding:0 14px;border:1px solid #e4e4e7;border-radius:999px;
+      background:#fff;color:#3f3f46;box-shadow:0 4px 12px rgba(15,23,42,.05);
+      font-size:12px;font-weight:700;transition:transform .18s ease,box-shadow .18s ease;
+    }
+    .archive-about-btn:hover{transform:translateY(-1px);box-shadow:0 8px 18px rgba(15,23,42,.09)}
+    .archive-about-btn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .archive-social-links{display:flex;justify-content:center;align-items:center;gap:9px;flex-wrap:wrap}
+    .archive-social-links a{
+      display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 12px;
+      border:1px solid #e4e4e7;border-radius:999px;background:rgba(255,255,255,.8);
+      color:#52525b;font-size:11px;font-weight:700;text-decoration:none;
+      transition:transform .18s ease,background .18s ease,border-color .18s ease;
+    }
+    .archive-social-links a:hover{transform:translateY(-1px);background:#fff;border-color:#a3a3a3}
+    .archive-social-links svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .dark .archive-back-home,.dark .archive-about-btn{background:#252630;border-color:#383945;color:#e4e4e7}
+    .dark .archive-social-links a{background:#252630;border-color:#383945;color:#d4d4d8}
+    @media(max-width:640px){
+      .archive-back-home{top:12px;left:12px;min-height:40px;padding:0 12px}
+      .archive-back-label{display:none}
+      .archive-about-btn{width:44px;padding:0}
+      .archive-about-label{display:none}
+    }
+
     .dark body { background-color:#18191e; color:#d4d4d8; }
     html.dark { background-color:#18191e; }
     .dark .dark\:bg-\[\#0b0c10\] { background-color:#18191e; }
@@ -462,13 +499,14 @@
 </head>
 <body class="bg-[#faf9f5] text-zinc-900 transition-colors duration-200 dark:bg-[#18191e] dark:text-zinc-300">
   <a href="#main-content" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[110] focus:rounded-full focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-zinc-900">Skip to archive</a>
+  <a href="index.html" class="archive-back-home" aria-label="Back to homepage" title="Back to homepage">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+    <span class="archive-back-label">Back</span>
+  </a>
   <main id="main-content" class="mx-auto min-h-screen max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
     <header class="pt-1">
       <div class="flex items-start justify-end">
         <div class="flex items-center gap-2">
-          <a href="index.html" class="header-button h-11 w-11 p-0" aria-label="Back to homepage" title="Back to homepage">
-            <span class="header-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"></path></svg></span>
-          </a>
           <div class="relative w-[min(72vw,360px)] sm:w-[420px]">
             <span class="pointer-events-none absolute inset-y-0 left-4 flex items-center text-zinc-400" aria-hidden="true">
               <svg viewBox="0 0 24 24" class="h-4 w-4" aria-hidden="true"><circle cx="11" cy="11" r="5.5"></circle><path d="M16 16L21 21"></path></svg>
@@ -481,7 +519,10 @@
             <span class="header-label">Admin</span>
           </button>
           <button id="adminLockToggle" type="button" class="header-button hidden" aria-label="Log out of admin">Log out</button>
-          <button id="infoBtn" class="inline-flex h-11 w-11 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-700 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100" aria-label="About this archive">i</button>
+          <button id="infoBtn" class="archive-about-btn" aria-label="About this archive" title="About this archive">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><path d="M12 7.5h.01"></path></svg>
+            <span class="archive-about-label">About</span>
+          </button>
           <button id="themeToggle" class="header-button h-11 w-11 p-0" aria-label="Toggle dark mode">
             <span id="themeIcon" class="header-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 0 1 11.2 3a9 9 0 1 0 9.8 9.8Z"></path></svg></span>
           </button>
@@ -491,6 +532,16 @@
       <div class="mt-8 text-center">
         <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-[-0.05em] text-zinc-950 dark:text-white">Life of an Earthian</h1>
         <div class="mt-2 text-xs uppercase tracking-[0.34em] text-zinc-500 dark:text-zinc-400">Sudip Subedi</div>
+        <div class="archive-social-links mt-4" aria-label="Social profiles">
+          <a href="https://www.instagram.com/sudip.__/" target="_blank" rel="noopener noreferrer" aria-label="Open Instagram profile">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.5" cy="6.5" r=".8" fill="currentColor" stroke="none"></circle></svg>
+            Instagram
+          </a>
+          <a href="https://www.youtube.com/@the.halleys" target="_blank" rel="noopener noreferrer" aria-label="Open YouTube channel">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="4"></rect><path d="m10 9 5 3-5 3z" fill="currentColor" stroke="none"></path></svg>
+            YouTube
+          </a>
+        </div>
       </div>
     </header>
 
