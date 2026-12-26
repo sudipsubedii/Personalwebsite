@@ -765,7 +765,6 @@ import {
   doc,
   query,
   orderBy,
-  limit,
   onSnapshot,
   addDoc,
   updateDoc,
@@ -802,7 +801,7 @@ let activeFilter = "all";
 let activeCategory = "All";
 let REMOTE_UPLOADED = [];
 const GALLERY_CACHE_KEY="sos-gallery-cache-v3";
-const GALLERY_CACHE_LIMIT=120;
+const GALLERY_CACHE_LIMIT=250;
 function restoreGalleryCache(){
   try{
     const cached=JSON.parse(localStorage.getItem(GALLERY_CACHE_KEY)||"null");
@@ -2523,7 +2522,7 @@ function startRemoteGallery(){
   if(remoteListenerStarted) return;
   remoteListenerStarted = true;
 
-  const mediaQuery = query(collection(db,MEDIA_COLLECTION),orderBy("uploadedAt","desc"),limit(GALLERY_CACHE_LIMIT));
+  const mediaQuery = query(collection(db,MEDIA_COLLECTION),orderBy("uploadedAt","desc"));
 
   onSnapshot(mediaQuery,snapshot => {
     const nextItems=snapshot.docs.map(normalizeFirestoreItem).filter(item=>Boolean(item.secure_url));
