@@ -5964,3 +5964,158 @@ body.dark-theme .portfolio-preview-grid{
     }
 }
 
+
+/* Beyond Engineering — extra-large desktop showcase */
+@media screen and (min-width:1024px){
+    .portfolio__container{
+        width:min(96%,1480px);
+        max-width:1480px;
+        padding:1.7rem 4.25rem 1rem;
+    }
+
+    .portfolio__stage{
+        padding:1.5rem 0 3rem;
+        perspective:1900px;
+    }
+
+    .portfolio__slides{
+        height:615px;
+        min-height:615px;
+    }
+
+    .portfolio__content.portfolio__card{
+        width:min(88vw,1120px);
+        max-width:1120px;
+        height:525px;
+        min-height:525px;
+        grid-template-columns:minmax(0,1.16fr) minmax(0,.84fr);
+        gap:1.9rem;
+        padding:1.9rem;
+        border-radius:1.8rem;
+        box-shadow:0 34px 100px rgba(9,30,66,.15);
+    }
+
+    .portfolio__content.portfolio__card.card--center{
+        transform:translateX(-50%) scale(1);
+    }
+
+    .portfolio__content.portfolio__card.card--left{
+        transform:translateX(calc(-50% - 585px)) scale(.79);
+        opacity:.42;
+    }
+
+    .portfolio__content.portfolio__card.card--right{
+        transform:translateX(calc(-50% + 585px)) scale(.79);
+        opacity:.42;
+    }
+
+    .portfolio__content.portfolio__card.card--hidden{
+        transform:translateX(-50%) scale(.72);
+    }
+
+    .portfolio-preview-grid{
+        gap:.7rem;
+        border-radius:1.25rem;
+    }
+
+    .portfolio-preview-tile{
+        border-radius:1rem;
+    }
+
+    .portfolio-preview-photo .portfolio-preview-title{
+        left:.9rem;
+        right:.8rem;
+        bottom:.8rem;
+        font-size:.78rem;
+    }
+
+    .portfolio-preview-placeholder .portfolio-preview-title{
+        font-size:.9rem;
+    }
+
+    .portfolio-preview-poem{
+        padding:1.25rem;
+    }
+
+    .portfolio-preview-eyebrow{
+        font-size:.62rem;
+        margin-bottom:.7rem;
+    }
+
+    .portfolio-preview-poem .portfolio-preview-title{
+        font-size:1.4rem;
+    }
+
+    .portfolio-preview-copy{
+        margin-top:.55rem;
+        font-size:.78rem;
+        line-height:1.5;
+    }
+
+    .portfolio__data{
+        padding:.6rem .45rem .6rem 0;
+    }
+
+    .portfolio__title{
+        font-size:clamp(1.9rem,2.5vw,2.5rem);
+        line-height:1.08;
+        margin-bottom:1.05rem;
+    }
+
+    .portfolio__description{
+        max-width:36ch;
+        font-size:1.12rem;
+        line-height:1.8;
+        -webkit-line-clamp:5;
+    }
+
+    .portfolio__button{
+        width:min(100%,260px);
+        min-height:3.5rem;
+        margin-top:1.7rem;
+        border-radius:1rem;
+        font-size:1.02rem;
+    }
+
+    .portfolio__nav{
+        top:48%;
+        width:3.35rem;
+        height:3.35rem;
+    }
+
+    .portfolio__nav-prev{left:.15rem}
+    .portfolio__nav-next{right:.15rem}
+
+    .portfolio__pagination{
+        margin-top:.6rem;
+    }
+}
+
+/* Keep the expanded cards balanced on medium tablet widths. */
+@media screen and (min-width:768px) and (max-width:1023px){
+    .portfolio__slides{
+        height:475px;
+        min-height:475px;
+    }
+
+    .portfolio__content.portfolio__card{
+        width:min(84vw,790px);
+        height:395px;
+        min-height:395px;
+        grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);
+        gap:1.25rem;
+        padding:1.35rem;
+    }
+
+    .portfolio__content.portfolio__card.card--left{
+        transform:translateX(calc(-50% - 400px)) scale(.74);
+    }
+
+    .portfolio__content.portfolio__card.card--right{
+        transform:translateX(calc(-50% + 400px)) scale(.74);
+    }
+
+    .portfolio-preview-poem .portfolio-preview-title{font-size:1.05rem}
+    .portfolio__title{font-size:1.65rem}
+}
+
