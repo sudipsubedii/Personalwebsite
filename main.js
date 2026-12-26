@@ -425,9 +425,8 @@ cards.forEach(card => {
             else panel.setAttribute('inert', '')
         })
 
-        document.querySelectorAll('.nav__link[href="#research"], .nav__link[href="#projects"]').forEach(link => {
-            link.classList.toggle('active-link', link.getAttribute('href') === '#' + name)
-        })
+        const projectsNavLink = document.querySelector('.nav__link[href="#projects"]')
+        if (projectsNavLink) projectsNavLink.classList.toggle('active-link', name === 'projects')
 
         if (moveFocus) {
             const activeTab = tabs.find(tab => tab.dataset.workTab === name)
@@ -435,9 +434,15 @@ cards.forEach(card => {
         }
     }
 
-    tabs.forEach((tab, index) => {
-        tab.addEventListener('click', () => activateWorkPanel(tab.dataset.workTab))
+    // Delegate clicks from the shared switcher so the full button surface works.
+    deck.addEventListener('click', event => {
+        const tab = event.target.closest('[data-work-tab]')
+        if (!tab || !deck.contains(tab)) return
+        event.preventDefault()
+        activateWorkPanel(tab.dataset.workTab)
+    })
 
+    tabs.forEach((tab, index) => {
         tab.addEventListener('keydown', event => {
             let nextIndex = index
             if (event.key === 'ArrowRight' || event.key === 'ArrowDown') nextIndex = (index + 1) % tabs.length
