@@ -22,11 +22,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <title>Life of an Earthian — a personal archive by Sudip Subedi</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <script src="https://cdn.tailwindcss.com"></script>
   <script>
+    window.tailwind = window.tailwind || {};
     tailwind.config = {
       darkMode: 'class',
       theme: {
@@ -34,8 +32,9 @@
           fontFamily: { sans: ['Inter', 'sans-serif'] }
         }
       }
-    }
+    };
   </script>
+  <script defer src="https://cdn.tailwindcss.com"></script>
     <style>
     html { scroll-behavior: smooth; }
     body { font-family: Inter, sans-serif; }
@@ -495,6 +494,38 @@
     .dark .dark\:border-zinc-800 { border-color:#2e2f3a !important; }
     .dark .dark\:border-zinc-700 { border-color:#383945 !important; }
     .dark .dark\:border-zinc-800\/70 { border-color:rgba(46,47,58,.7) !important; }
+
+    .earthian-heading-layout{display:grid;grid-template-columns:minmax(220px,1fr) minmax(0,2.15fr) minmax(220px,1fr);align-items:center;gap:1.25rem;width:min(100%,1280px);margin:1.75rem auto 0}
+    .earthian-heading-main{grid-column:2;grid-row:1;min-width:0;margin-top:0!important}
+    .earthian-heading-spacer{grid-column:3;grid-row:1;min-height:1px}
+    .earthian-quote-card{grid-column:1;grid-row:1;align-self:center;min-width:0;padding:1.25rem 1.3rem;border:1px solid rgba(24,24,27,.10);border-radius:1.55rem;background:rgba(255,255,255,.78);box-shadow:0 12px 32px rgba(15,23,42,.055);text-align:left;backdrop-filter:blur(14px)}
+    .dark .earthian-quote-card{background:rgba(24,24,27,.78);border-color:rgba(255,255,255,.09);box-shadow:0 12px 32px rgba(0,0,0,.2)}
+    .earthian-quote-kicker{display:flex;align-items:center;gap:.5rem;color:#858585;font-size:.62rem;font-weight:800;letter-spacing:.22em;text-transform:uppercase}
+    .earthian-quote-mark{color:#9bdc65;font-family:Georgia,serif;font-size:2.1rem;line-height:.6;letter-spacing:-.08em}
+    .earthian-quote-text{margin-top:.7rem;color:#292929;font-size:clamp(.96rem,1.25vw,1.12rem);font-weight:600;line-height:1.55;letter-spacing:-.025em}
+    .dark .earthian-quote-text{color:#f4f4f5}
+    .earthian-quote-author{min-height:1.2rem;margin-top:.75rem;color:#888;font-size:.74rem;font-weight:600}
+    .earthian-quote-footer{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-top:.65rem;padding-top:.65rem;border-top:1px solid rgba(24,24,27,.08)}
+    .dark .earthian-quote-footer{border-color:rgba(255,255,255,.09)}
+    .earthian-quote-cadence{color:#969696;font-size:.64rem;letter-spacing:.04em}
+    .earthian-quote-manage{border:1px solid rgba(24,24,27,.12);border-radius:999px;padding:.38rem .65rem;color:#333;background:rgba(255,255,255,.8);font-size:.68rem;font-weight:700}
+    .dark .earthian-quote-manage{border-color:rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#eee}
+    .earthian-quote-admin{margin-top:1rem;padding-top:.9rem;border-top:1px solid rgba(24,24,27,.1)}
+    .dark .earthian-quote-admin{border-color:rgba(255,255,255,.1)}
+    .earthian-quote-admin[hidden],.earthian-quote-manage[hidden]{display:none!important}
+    .earthian-quote-admin-label{display:block;margin:.7rem 0 .35rem;color:#777;font-size:.62rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+    .earthian-quote-admin textarea,.earthian-quote-admin input,.earthian-quote-admin select{display:block;width:100%;border:1px solid rgba(24,24,27,.14);border-radius:.75rem;background:#fff;color:#222;padding:.65rem .7rem;font:inherit;font-size:.75rem;outline:none}
+    .dark .earthian-quote-admin textarea,.dark .earthian-quote-admin input,.dark .earthian-quote-admin select{border-color:rgba(255,255,255,.12);background:#18181b;color:#f4f4f5}
+    .earthian-quote-admin textarea{resize:vertical;min-height:115px;line-height:1.45}
+    .earthian-quote-admin input[type=file]{font-size:.68rem}
+    .earthian-quote-admin-actions{display:flex;gap:.5rem;margin-top:.8rem}
+    .earthian-quote-admin-actions button{flex:1;border-radius:999px;padding:.65rem .7rem;background:#18181b;color:#fff;font-size:.72rem;font-weight:800}
+    .earthian-quote-admin-actions button+button{border:1px solid rgba(24,24,27,.14);background:transparent;color:inherit}
+    .dark .earthian-quote-admin-actions button{background:#f4f4f5;color:#18181b}
+    .dark .earthian-quote-admin-actions button+button{border-color:rgba(255,255,255,.14);background:transparent;color:#f4f4f5}
+    #quoteAdminStatus{min-height:1rem;margin-top:.55rem;color:#777;font-size:.68rem;line-height:1.4}
+    @media(max-width:900px){.earthian-heading-layout{grid-template-columns:minmax(180px,1fr) minmax(0,1.8fr);gap:1rem}.earthian-heading-main{grid-column:2}.earthian-heading-spacer{display:none}.earthian-quote-card{grid-column:1;padding:1rem}.earthian-quote-text{font-size:.95rem}}
+    @media(max-width:650px){.earthian-heading-layout{grid-template-columns:minmax(0,1fr);gap:1rem;margin-top:1rem}.earthian-heading-main{grid-column:1;grid-row:1}.earthian-quote-card{grid-column:1;grid-row:2;width:min(100%,520px);margin:0 auto}.earthian-heading-spacer{display:none}}
   </style>
 </head>
 <body class="bg-[#faf9f5] text-zinc-900 transition-colors duration-200 dark:bg-[#18191e] dark:text-zinc-300">
@@ -529,19 +560,47 @@
         </div>
       </div>
 
-      <div class="mt-8 text-center">
-        <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-[-0.05em] text-zinc-950 dark:text-white">Life of an Earthian</h1>
-        <div class="mt-2 text-xs uppercase tracking-[0.34em] text-zinc-500 dark:text-zinc-400">Sudip Subedi</div>
-        <div class="archive-social-links mt-4" aria-label="Social profiles">
-          <a href="https://www.instagram.com/sudip.__/" target="_blank" rel="noopener noreferrer" aria-label="Open Instagram profile">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.5" cy="6.5" r=".8" fill="currentColor" stroke="none"></circle></svg>
-            Instagram
-          </a>
-          <a href="https://www.youtube.com/@the.halleys" target="_blank" rel="noopener noreferrer" aria-label="Open YouTube channel">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="4"></rect><path d="m10 9 5 3-5 3z" fill="currentColor" stroke="none"></path></svg>
-            YouTube
-          </a>
+      <div class="earthian-heading-layout">
+        <aside class="earthian-quote-card" aria-label="Quote of the moment">
+          <div class="earthian-quote-kicker"><span class="earthian-quote-mark" aria-hidden="true">“</span> A THOUGHT TO KEEP</div>
+          <blockquote id="archiveQuoteText" class="earthian-quote-text">“The ordinary days are the ones that quietly become a life.”</blockquote>
+          <div id="archiveQuoteAuthor" class="earthian-quote-author">— A note to self</div>
+          <div class="earthian-quote-footer">
+            <span id="archiveQuoteCadence" class="earthian-quote-cadence">A new thought each day</span>
+            <button id="quoteManageBtn" type="button" class="earthian-quote-manage" hidden>Manage quotes</button>
+          </div>
+          <div id="quoteAdminPanel" class="earthian-quote-admin" hidden>
+            <label for="quoteLines" class="earthian-quote-admin-label">Quote library</label>
+            <textarea id="quoteLines" rows="6" spellcheck="false" placeholder="One quote per line&#10;Optional author: quote text | author"></textarea>
+            <label for="quoteFileInput" class="earthian-quote-admin-label">Upload quote file (.txt, .csv or .json)</label>
+            <input id="quoteFileInput" type="file" accept=".txt,.csv,.json,text/plain,text/csv,application/json" />
+            <label for="quoteRotation" class="earthian-quote-admin-label">Refresh frequency</label>
+            <select id="quoteRotation">
+              <option value="hourly">Every hour</option>
+              <option value="daily">Every day</option>
+            </select>
+            <div class="earthian-quote-admin-actions">
+              <button id="quoteSaveBtn" type="button">Save quotes</button>
+              <button id="quoteCancelBtn" type="button">Close</button>
+            </div>
+            <p id="quoteAdminStatus" aria-live="polite"></p>
+          </div>
+        </aside>
+        <div class="mt-8 text-center earthian-heading-main">
+          <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-[-0.05em] text-zinc-950 dark:text-white">Life of an Earthian</h1>
+          <div class="mt-2 text-xs uppercase tracking-[0.34em] text-zinc-500 dark:text-zinc-400">Sudip Subedi</div>
+          <div class="archive-social-links mt-4" aria-label="Social profiles">
+            <a href="https://www.instagram.com/sudip.__/" target="_blank" rel="noopener noreferrer" aria-label="Open Instagram profile">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.5" cy="6.5" r=".8" fill="currentColor" stroke="none"></circle></svg>
+              Instagram
+            </a>
+            <a href="https://www.youtube.com/@the.halleys" target="_blank" rel="noopener noreferrer" aria-label="Open YouTube channel">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="4"></rect><path d="m10 9 5 3-5 3z" fill="currentColor" stroke="none"></path></svg>
+              YouTube
+            </a>
+          </div>
         </div>
+        <div class="earthian-heading-spacer" aria-hidden="true"></div>
       </div>
     </header>
 
@@ -623,6 +682,7 @@
       getFirestore,
       collection,
       getDocs,
+      getDoc,
       addDoc,
       deleteDoc,
       doc,
@@ -740,6 +800,17 @@
     const adminEmailInput = document.getElementById('adminEmailInput');
     const adminAuthMsg = document.getElementById('adminAuthMsg');
     const toast = document.getElementById('toast');
+    const archiveQuoteText = document.getElementById('archiveQuoteText');
+    const archiveQuoteAuthor = document.getElementById('archiveQuoteAuthor');
+    const archiveQuoteCadence = document.getElementById('archiveQuoteCadence');
+    const quoteManageBtn = document.getElementById('quoteManageBtn');
+    const quoteAdminPanel = document.getElementById('quoteAdminPanel');
+    const quoteLines = document.getElementById('quoteLines');
+    const quoteFileInput = document.getElementById('quoteFileInput');
+    const quoteRotationSelect = document.getElementById('quoteRotation');
+    const quoteSaveBtn = document.getElementById('quoteSaveBtn');
+    const quoteCancelBtn = document.getElementById('quoteCancelBtn');
+    const quoteAdminStatus = document.getElementById('quoteAdminStatus');
 
     let adminUser = null;
     let adminOpen = false;
@@ -964,6 +1035,59 @@
     const FIRESTORE_COLLECTION = 'entries';
     const MEDIA_COLLECTION = 'archiveMedia';
     const FIRESTORE_DOC_SAFE_LIMIT = 850000;
+    const ARCHIVE_CACHE_KEY = 'life-earthian-firestore-cache-v2';
+
+    function restoreArchiveCache() {
+      try {
+        const cached = JSON.parse(localStorage.getItem(ARCHIVE_CACHE_KEY) || 'null');
+        if (!cached || !cached.sections || Date.now() - Number(cached.savedAt || 0) > 7 * 24 * 60 * 60 * 1000) return false;
+        let restored = false;
+        for (const sectionId of order) {
+          const rows = cached.sections[sectionId];
+          if (!Array.isArray(rows)) continue;
+          sections[sectionId].entries = rows.map((entry) => normalizeEntry(sectionId, entry, 0));
+          restored = true;
+        }
+        return restored;
+      } catch (error) {
+        console.warn('Archive cache could not be restored:', error);
+        return false;
+      }
+    }
+
+    function persistArchiveCache() {
+      try {
+        const cached = { savedAt: Date.now(), sections: {} };
+        for (const sectionId of order) {
+          cached.sections[sectionId] = (sections[sectionId].entries || []).slice(0, 400).map((entry) => ({
+            id: entry.id || '',
+            time: entry.time || '',
+            title: entry.title || '',
+            story: entry.story || '',
+            link: entry.link || '',
+            genre: entry.genre || '',
+            imdbLink: entry.imdbLink || '',
+            posterUrl: entry.posterUrl || '',
+            year: entry.year ?? null,
+            month: entry.month ?? null,
+            photos: (entry.photos || []).slice(0, 5).map((photo) => ({
+              src: photo?.src || photo?.downloadURL || '',
+              alt: photo?.alt || ''
+            })).filter((photo) => photo.src)
+          }));
+        }
+        const serialized = JSON.stringify(cached);
+        if (serialized.length <= 3800000) localStorage.setItem(ARCHIVE_CACHE_KEY, serialized);
+        else {
+          for (const sectionId of order) {
+            cached.sections[sectionId] = cached.sections[sectionId].map((entry) => ({ ...entry, photos: entry.photos.slice(0, 1) }));
+          }
+          localStorage.setItem(ARCHIVE_CACHE_KEY, JSON.stringify(cached));
+        }
+      } catch (error) {
+        console.warn('Archive cache could not be saved:', error);
+      }
+    }
 
     function estimateUtf8Bytes(value) {
       return new TextEncoder().encode(JSON.stringify(value)).length;
@@ -1156,17 +1280,30 @@
     }
 
     async function loadAllEntriesFromFirestore() {
-      const [snapshot, metaSnapshot, mediaSnapshot] = await Promise.all([
+      // Fetch the index first; only request legacy media records referenced by entries.
+      const [snapshot, metaSnapshot] = await Promise.all([
         getDocs(collection(db, FIRESTORE_COLLECTION)),
-        getDocs(collection(db, 'section_meta')),
-        getDocs(collection(db, MEDIA_COLLECTION))
+        getDocs(collection(db, 'section_meta'))
       ]);
 
-      const mediaMap = new Map();
-      mediaSnapshot.forEach((snap) => {
-        const data = snap.data();
-        if (data?.downloadURL || data?.src) mediaMap.set(snap.id, data);
+      const mediaIds = new Set();
+      snapshot.forEach((snap) => {
+        const photos = Array.isArray(snap.data()?.photos) ? snap.data().photos : [];
+        photos.forEach((photo) => {
+          if (photo?.mediaId) mediaIds.add(String(photo.mediaId));
+        });
       });
+
+      const mediaMap = new Map();
+      if (mediaIds.size) {
+        const mediaResults = await Promise.all(Array.from(mediaIds).map(async (mediaId) => {
+          const mediaSnap = await getDoc(doc(db, MEDIA_COLLECTION, mediaId));
+          return mediaSnap.exists() ? { id: mediaSnap.id, data: mediaSnap.data() } : null;
+        }));
+        mediaResults.filter(Boolean).forEach(({ id, data }) => {
+          if (data?.downloadURL || data?.src) mediaMap.set(id, data);
+        });
+      }
 
       const grouped = {};
       const remoteSections = new Set();
@@ -1191,7 +1328,8 @@
         });
         if (remoteSections.has(sectionId)) sections[sectionId].entries = grouped[sectionId];
       }
-      return { entryCount: snapshot.size, mediaCount: mediaSnapshot.size, metaCount: metaSnapshot.size };
+      persistArchiveCache();
+      return { entryCount: snapshot.size, mediaCount: mediaMap.size, metaCount: metaSnapshot.size };
     }
 
     async function replaceSectionInFirestore(sectionId, entries) {
@@ -1538,7 +1676,189 @@
       adminToggle.setAttribute('aria-pressed', String(isAdmin));
       adminToggle.title = 'Open upload dashboard';
       if (adminLockToggle) adminLockToggle.classList.toggle('hidden', !isAdmin);
+      if (quoteManageBtn) quoteManageBtn.hidden = !isAdmin;
+      if (!isAdmin && quoteAdminPanel) quoteAdminPanel.hidden = true;
     }
+
+    const QUOTE_SETTINGS_DOC = 'life_quotes';
+    const QUOTE_CACHE_KEY = 'life-earthian-quotes-v1';
+    let archiveQuotes = [
+      { text: 'The ordinary days are the ones that quietly become a life.', author: 'A note to self' },
+      { text: 'Some places stay with us long after we have left them.', author: '' },
+      { text: 'A memory is a small room we can return to.', author: '' }
+    ];
+    let quoteRotation = 'daily';
+    let quoteRotationTimer = null;
+
+    function normalizeQuotes(value) {
+      if (!Array.isArray(value)) return [];
+      return value.map((item) => {
+        if (typeof item === 'string') return { text: item.trim(), author: '' };
+        return { text: String(item?.text || item?.quote || '').trim(), author: String(item?.author || '').trim() };
+      }).filter((item) => item.text).slice(0, 500);
+    }
+
+    function quoteBucket(date = new Date()) {
+      const localDay = Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000);
+      return quoteRotation === 'hourly' ? localDay * 24 + date.getHours() : localDay;
+    }
+
+    function updateArchiveQuote() {
+      if (!archiveQuotes.length) return;
+      const quote = archiveQuotes[Math.abs(quoteBucket()) % archiveQuotes.length];
+      if (archiveQuoteText) archiveQuoteText.textContent = '“' + quote.text + '”';
+      if (archiveQuoteAuthor) {
+        archiveQuoteAuthor.textContent = quote.author ? '— ' + quote.author : '';
+        archiveQuoteAuthor.hidden = !quote.author;
+      }
+      if (archiveQuoteCadence) archiveQuoteCadence.textContent = quoteRotation === 'hourly' ? 'A new thought every hour' : 'A new thought each day';
+    }
+
+    function scheduleArchiveQuoteRotation() {
+      clearTimeout(quoteRotationTimer);
+      const next = new Date();
+      if (quoteRotation === 'hourly') {
+        next.setMinutes(0, 0, 0);
+        next.setHours(next.getHours() + 1);
+      } else {
+        next.setHours(24, 0, 0, 0);
+      }
+      quoteRotationTimer = setTimeout(() => {
+        updateArchiveQuote();
+        scheduleArchiveQuoteRotation();
+      }, Math.max(1000, next.getTime() - Date.now() + 150));
+    }
+
+    function saveQuoteCache() {
+      try {
+        localStorage.setItem(QUOTE_CACHE_KEY, JSON.stringify({ quotes: archiveQuotes, rotation: quoteRotation, savedAt: Date.now() }));
+      } catch {}
+    }
+
+    function restoreQuoteCache() {
+      try {
+        const cached = JSON.parse(localStorage.getItem(QUOTE_CACHE_KEY) || 'null');
+        if (!cached || !Array.isArray(cached.quotes)) return;
+        const quotes = normalizeQuotes(cached.quotes);
+        if (quotes.length) archiveQuotes = quotes;
+        quoteRotation = cached.rotation === 'hourly' ? 'hourly' : 'daily';
+      } catch {}
+    }
+
+    function parseQuoteImport(raw, fileName = '') {
+      const source = String(raw || '').trim();
+      if (!source) return [];
+      if (/\.json$/i.test(fileName) || source.startsWith('[') || source.startsWith('{')) {
+        try {
+          const parsed = JSON.parse(source);
+          return normalizeQuotes(Array.isArray(parsed) ? parsed : parsed.quotes);
+        } catch (error) {
+          throw new Error('The JSON file must contain an array of quotes or an object with a quotes array.');
+        }
+      }
+      return normalizeQuotes(source.split(/\r?\n/).map((line) => {
+        const value = line.trim();
+        if (!value || value.startsWith('#')) return null;
+        const divider = value.includes(' | ') ? ' | ' : (fileName.toLowerCase().endsWith('.csv') && value.includes(',') ? ',' : '');
+        if (!divider) return { text: value, author: '' };
+        const parts = value.split(divider);
+        return { text: parts.shift().trim(), author: parts.join(divider).trim() };
+      }).filter(Boolean));
+    }
+
+    function populateQuoteEditor() {
+      if (!quoteLines) return;
+      quoteLines.value = archiveQuotes.map((quote) => quote.author ? quote.text + ' | ' + quote.author : quote.text).join('\n');
+      if (quoteRotationSelect) quoteRotationSelect.value = quoteRotation;
+    }
+
+    async function loadQuoteSettingsFromFirestore() {
+      try {
+        const cached = JSON.parse(localStorage.getItem(QUOTE_CACHE_KEY) || 'null');
+        if (cached?.quotes?.length) {
+          archiveQuotes = normalizeQuotes(cached.quotes);
+          quoteRotation = cached.rotation === 'hourly' ? 'hourly' : 'daily';
+          updateArchiveQuote();
+        }
+      } catch {}
+      try {
+        const quoteDoc = await getDoc(doc(db, 'section_meta', QUOTE_SETTINGS_DOC));
+        if (quoteDoc.exists()) {
+          const data = quoteDoc.data();
+          const remoteQuotes = normalizeQuotes(data.quotes);
+          if (remoteQuotes.length) archiveQuotes = remoteQuotes;
+          quoteRotation = data.rotation === 'hourly' ? 'hourly' : 'daily';
+          saveQuoteCache();
+          updateArchiveQuote();
+          scheduleArchiveQuoteRotation();
+          if (quoteAdminPanel && !quoteAdminPanel.hidden) populateQuoteEditor();
+        }
+      } catch (error) {
+        console.warn('Quote settings could not be loaded; using the local quote cache:', error);
+      }
+    }
+
+    quoteManageBtn?.addEventListener('click', () => {
+      if (!isCurrentUserAdmin()) return;
+      if (quoteAdminPanel) {
+        quoteAdminPanel.hidden = !quoteAdminPanel.hidden;
+        if (!quoteAdminPanel.hidden) populateQuoteEditor();
+      }
+    });
+    quoteCancelBtn?.addEventListener('click', () => {
+      if (quoteAdminPanel) quoteAdminPanel.hidden = true;
+    });
+    quoteFileInput?.addEventListener('change', async () => {
+      const file = quoteFileInput.files?.[0];
+      if (!file || !quoteLines) return;
+      try {
+        quoteLines.value = parseQuoteImport(await file.text(), file.name).map((quote) =>
+          quote.author ? quote.text + ' | ' + quote.author : quote.text
+        ).join('\n');
+        if (quoteAdminStatus) quoteAdminStatus.textContent = 'Quote file loaded. Review the list and save it.';
+      } catch (error) {
+        if (quoteAdminStatus) quoteAdminStatus.textContent = error.message || 'Could not read this quote file.';
+      }
+    });
+    quoteSaveBtn?.addEventListener('click', async () => {
+      if (!isCurrentUserAdmin()) {
+        if (quoteAdminStatus) quoteAdminStatus.textContent = 'Sign in as the site administrator to save quotes.';
+        return;
+      }
+      const imported = parseQuoteImport(quoteLines?.value || '');
+      if (!imported.length) {
+        if (quoteAdminStatus) quoteAdminStatus.textContent = 'Add at least one quote before saving.';
+        return;
+      }
+      if (imported.some((quote) => quote.text.length > 1000 || quote.author.length > 120)) {
+        if (quoteAdminStatus) quoteAdminStatus.textContent = 'Keep each quote under 1,000 characters and each author under 120.';
+        return;
+      }
+      quoteSaveBtn.disabled = true;
+      if (quoteAdminStatus) quoteAdminStatus.textContent = 'Saving quote library…';
+      try {
+        await requireAuthenticatedAdmin('Life of an Earthian quote settings write');
+        archiveQuotes = imported;
+        quoteRotation = quoteRotationSelect?.value === 'hourly' ? 'hourly' : 'daily';
+        await setDoc(doc(db, 'section_meta', QUOTE_SETTINGS_DOC), {
+          sectionId: QUOTE_SETTINGS_DOC,
+          quotes: archiveQuotes,
+          rotation: quoteRotation,
+          uploadedBy: ADMIN_UID,
+          updatedAt: Date.now()
+        }, { merge: true });
+        saveQuoteCache();
+        updateArchiveQuote();
+        scheduleArchiveQuoteRotation();
+        if (quoteAdminStatus) quoteAdminStatus.textContent = 'Saved ' + archiveQuotes.length + ' quotes. Rotation: ' + quoteRotation + '.';
+        if (quoteFileInput) quoteFileInput.value = '';
+      } catch (error) {
+        console.error('Quote settings save failed:', error);
+        if (quoteAdminStatus) quoteAdminStatus.textContent = error?.message || 'Could not save quotes. Check Firestore permissions.';
+      } finally {
+        quoteSaveBtn.disabled = false;
+      }
+    });
 
     function normalizeSectionRoute(sectionId) {
       const target = String(sectionId || '').trim();
@@ -2819,9 +3139,14 @@
       }
     }
 
+    restoreQuoteCache();
+    updateArchiveQuote();
+    scheduleArchiveQuoteRotation();
+    void loadQuoteSettingsFromFirestore();
     renderProfileCard();
     applyTheme();
     initializeCarousel();
+    restoreArchiveCache();
     const initialRouteSection = normalizeSectionRoute(routeSectionFromHash());
     activeSection = initialRouteSection;
     appState.activeSection = initialRouteSection;
