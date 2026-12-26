@@ -4511,3 +4511,21 @@ html.dark-theme #projects {
 }
 .work-section { padding-bottom: 0 !important; }
 .work-panel .projects-grid { padding-bottom: 0; margin-bottom: 0; }
+
+/* Make the Research / Projects controls reliably receive pointer input. */
+.work-switcher {
+    position: relative;
+    z-index: 20;
+    pointer-events: auto;
+}
+.work-switcher__link {
+    position: relative;
+    z-index: 21;
+    pointer-events: auto;
+    touch-action: manipulation;
+    user-select: none;
+}
+.work-switcher__link:active {
+    transform: scale(.98);
+}
+
