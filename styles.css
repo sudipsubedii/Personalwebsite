@@ -6176,3 +6176,119 @@ body.dark-theme .portfolio-preview-grid{
     .portfolio__byline{transition:none}
 }
 
+
+
+/* Final responsive hero layout overrides (cache-busted in index.html). */
+@media screen and (min-width: 768px) and (max-width: 1023px) {
+    .home__content {
+        display: grid !important;
+        grid-template-columns: 44px minmax(0, 1.12fr) minmax(210px, .88fr) !important;
+        align-items: center;
+        gap: clamp(.75rem, 2vw, 1.35rem);
+    }
+
+    .home__social {
+        grid-column: 1;
+        grid-row: 1;
+        order: 0;
+        justify-self: center;
+        align-self: center;
+        display: grid;
+        width: auto;
+        margin: 0;
+        transform: none;
+    }
+
+    .home__data {
+        grid-column: 2;
+        grid-row: 1;
+        order: 0;
+        min-width: 0;
+        text-align: left;
+    }
+
+    .home__img {
+        grid-column: 3;
+        grid-row: 1;
+        order: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        justify-self: center;
+        align-self: center;
+        width: min(100%, 270px);
+        max-width: 270px;
+        min-width: 0;
+        aspect-ratio: 200 / 187;
+    }
+
+    .home__blob {
+        display: block;
+        width: 100%;
+        max-width: 270px;
+        height: auto;
+    }
+}
+
+@media screen and (max-width: 767px) {
+    .home__content {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) !important;
+        align-items: center;
+        gap: 1.25rem;
+    }
+
+    .home__img {
+        grid-column: 1;
+        grid-row: 1;
+        order: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        justify-self: center;
+        width: min(68vw, 250px);
+        max-width: 250px;
+        min-width: 0;
+        aspect-ratio: 200 / 187;
+    }
+
+    .home__blob {
+        display: block;
+        width: 100%;
+        max-width: 250px;
+        height: auto;
+    }
+
+    .home__data {
+        grid-column: 1;
+        grid-row: 2;
+        order: 0;
+        min-width: 0;
+        text-align: center;
+    }
+
+    .home__social {
+        grid-column: 1;
+        grid-row: 3;
+        order: 0;
+        display: flex;
+        width: auto;
+        max-width: 100%;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: .85rem;
+        margin: .75rem auto 0;
+        transform: none;
+    }
+}
+
+@media screen and (max-width: 359px) {
+    .home__img {
+        width: min(72vw, 220px);
+        max-width: 220px;
+    }
+
+    .home__blob {
+        max-width: 220px;
+    }
+}
