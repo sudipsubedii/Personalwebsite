@@ -596,6 +596,82 @@
     html[data-theme="dark"] .archive-expanded-copy { color:#e4e4e7 !important; }
     html[data-theme="dark"] .archive-expanded-meta { color:#a1a1aa !important; }
 
+
+    /* Final contrast pass: explicit colors for the elements that still inherited dark utility styles. */
+    html[data-theme="light"] #main-content h1,
+    html[data-theme="light"] #main-content h2,
+    html[data-theme="light"] #main-content h3,
+    html[data-theme="light"] .earthian-heading-main h1,
+    html[data-theme="light"] #folderShort {
+      color:#18181b !important;
+      -webkit-text-fill-color:#18181b !important;
+    }
+    html[data-theme="light"] #folderIntro,
+    html[data-theme="light"] #main-content .text-zinc-700,
+    html[data-theme="light"] #main-content .text-zinc-600,
+    html[data-theme="light"] #main-content .text-zinc-500 {
+      color:#62626b !important;
+      -webkit-text-fill-color:#62626b !important;
+    }
+    html[data-theme="light"] #main-content .text-zinc-950,
+    html[data-theme="light"] #main-content .text-zinc-900,
+    html[data-theme="light"] #main-content .text-zinc-800 {
+      color:#24242a !important;
+      -webkit-text-fill-color:#24242a !important;
+    }
+    html[data-theme="light"] #main-content .text-zinc-400,
+    html[data-theme="light"] #main-content .text-zinc-300 {
+      color:#777780 !important;
+      -webkit-text-fill-color:#777780 !important;
+    }
+    html[data-theme="light"] #searchInput {
+      background:#ffffff !important;
+      background-color:#ffffff !important;
+      color:#24242a !important;
+      -webkit-text-fill-color:#24242a !important;
+      border-color:#dedee3 !important;
+      caret-color:#24242a !important;
+    }
+    html[data-theme="light"] #searchInput::placeholder {
+      color:#92929b !important;
+      -webkit-text-fill-color:#92929b !important;
+      opacity:1 !important;
+    }
+    html[data-theme="dark"] #main-content h1,
+    html[data-theme="dark"] #main-content h2,
+    html[data-theme="dark"] #main-content h3,
+    html[data-theme="dark"] .earthian-heading-main h1,
+    html[data-theme="dark"] #folderShort {
+      color:#f4f4f5 !important;
+      -webkit-text-fill-color:#f4f4f5 !important;
+    }
+    html[data-theme="dark"] #folderIntro,
+    html[data-theme="dark"] #main-content .text-zinc-700,
+    html[data-theme="dark"] #main-content .text-zinc-600,
+    html[data-theme="dark"] #main-content .text-zinc-500 {
+      color:#b7bac5 !important;
+      -webkit-text-fill-color:#b7bac5 !important;
+    }
+    html[data-theme="dark"] #main-content .text-zinc-950,
+    html[data-theme="dark"] #main-content .text-zinc-900,
+    html[data-theme="dark"] #main-content .text-zinc-800 {
+      color:#e4e4e7 !important;
+      -webkit-text-fill-color:#e4e4e7 !important;
+    }
+    html[data-theme="dark"] #searchInput {
+      background:#252630 !important;
+      background-color:#252630 !important;
+      color:#f4f4f5 !important;
+      -webkit-text-fill-color:#f4f4f5 !important;
+      border-color:#3a3d48 !important;
+      caret-color:#f4f4f5 !important;
+    }
+    html[data-theme="dark"] #searchInput::placeholder {
+      color:#a1a1aa !important;
+      -webkit-text-fill-color:#a1a1aa !important;
+      opacity:1 !important;
+    }
+
   </style>
 </head>
 <body class="bg-[#faf9f5] text-zinc-900 transition-colors duration-200 dark:bg-[#18191e] dark:text-zinc-300">
