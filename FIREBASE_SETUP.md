@@ -53,6 +53,21 @@ An unsigned preset can be called directly by anyone who knows its preset name an
 
 To secure uploads, switch to a signed Cloudinary preset and route uploads through a Cloudflare Worker. Store the Cloudinary API secret only as a Worker secret. The Worker must verify the Firebase ID token (signature, issuer, audience, expiry) and the exact admin UID before generating the Cloudinary signature. The API secret must never be included in HTML or browser JavaScript. Use equivalent server-side UID checks for deletion requests.
 
+## Story of a Shutterbug slideshow
+
+The gallery supports an admin-managed slideshow configuration:
+
+- gallery_settings/shutterbug_slideshow stores the selected transition (fade, slide, zoom, blur or kenburns), a 3- or 4-second interval and the selected soundtrack.
+- slideshow_music stores uploaded soundtrack metadata and public Cloudinary audio delivery URLs.
+- Music binaries are uploaded to Cloudinary as video-resource audio assets. Firestore writes remain restricted to the configured administrator UID.
+- Visitors can open a photo and use the slideshow play/pause control. The saved transition, interval and soundtrack are applied automatically.
+
+Important: publish the updated root firestore.rules file before using the new settings. The rules allow public read access only to the slideshow settings document and music-library metadata; all writes remain administrator-only.
+
+With Firebase CLI installed and authenticated, deploy:
+
+firebase deploy --only firestore --project story-of-shutterbug --config firebase.story-of-shutterbug.json
+
 ## Visitor/admin test
 
 1. Admin opens each page with `?admin` and signs in using the Email/Password credentials whose UID matches the configured value.
