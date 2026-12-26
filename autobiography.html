@@ -740,6 +740,14 @@
     .dark .archive-book-step{background:#252630;border-color:#3a3d48;color:#f4f4f5}
     .dark .archive-view-cards .archive-entry-card{background:linear-gradient(155deg,#252630 0%,#1d1e24 100%)}
 
+
+    #archiveViewDock[hidden]{display:none!important}
+    #archiveViewDock:not([hidden]){display:block!important;visibility:visible!important;opacity:1!important;position:relative;z-index:2}
+    #archiveViewDock .archive-view-toolbar{display:flex!important;min-height:42px}
+    #archiveViewDock .archive-view-switcher{display:inline-flex!important;visibility:visible!important;opacity:1!important}
+    #archiveViewDock .archive-view-option{display:inline-flex!important;visibility:visible!important;opacity:1!important}
+    @media(max-width:620px){#archiveViewDock .archive-view-toolbar{align-items:flex-start}}
+
   </style>
 </head>
 <body class="bg-[#faf9f5] text-zinc-900 transition-colors duration-200 dark:bg-[#18191e] dark:text-zinc-300">
@@ -836,7 +844,8 @@
         </div>
       </div>
       <p id="folderIntro" class="max-w-3xl text-sm leading-7 text-zinc-600 dark:text-zinc-300">A quiet personal archive of moments, places, songs, food, and the memories that shaped a life.</p>
-      <div id="entries" class="relative mt-7 archive-entries-view archive-view-stack"></div>
+      <div id="archiveViewDock" class="archive-view-dock mt-5" hidden></div>
+      <div id="entries" class="relative mt-5 archive-entries-view archive-view-stack"></div>
     </section>
   </main>
 
@@ -1005,6 +1014,7 @@
 
     const html = document.documentElement;
     const entriesEl = document.getElementById('entries');
+    const archiveViewDock = document.getElementById('archiveViewDock');
     const folderLabel = document.getElementById('folderLabel');
     const folderShort = document.getElementById('folderShort');
     const folderIntro = document.getElementById('folderIntro');
@@ -3184,7 +3194,11 @@
       setActiveFolder(sectionId);
       entriesEl.innerHTML = '';
 
-      if (supportsViews) entriesEl.appendChild(renderArchiveViewToolbar(sectionId, viewMode, sec.entries.length, bookPage));
+      if (archiveViewDock) {
+        archiveViewDock.replaceChildren();
+        archiveViewDock.hidden = !supportsViews;
+        if (supportsViews) archiveViewDock.appendChild(renderArchiveViewToolbar(sectionId, viewMode, sec.entries.length, bookPage));
+      }
       if (sectionId === 'movies') entriesEl.appendChild(renderMovieGenreFilters());
 
       const adminComposer = renderAdminComposer(sectionId);
