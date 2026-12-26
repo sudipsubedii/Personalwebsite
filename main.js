@@ -271,6 +271,13 @@ if (themeButton) {
         document.body.dataset.theme = isDark ? 'dark' : 'light'
         document.documentElement.dataset.theme = isDark ? 'dark' : 'light'
 
+        const faviconLink = document.getElementById('site-favicon')
+        if (faviconLink) {
+            faviconLink.href = isDark
+                ? 'img/infinity-mark-dark.svg?v=1'
+                : 'img/infinity-mark-light.svg?v=1'
+        }
+
         if (themeIcon) {
             themeIcon.classList.toggle('uil-sun', isDark)
             themeIcon.classList.toggle('uil-moon', !isDark)
