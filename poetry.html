@@ -6,6 +6,7 @@
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
 <link rel="preconnect" href="https://images.unsplash.com" crossorigin>
+<link rel="icon" type="image/svg+xml" href="img/favicon-poetry.svg?v=1">
 <title>Sudip — Poetry</title>
 <style>
 :root{
@@ -512,6 +513,13 @@ textarea.field{min-height:120px;resize:vertical}
     padding:6px;
   }
 }
+
+.poetry-password-wrap{position:relative;width:100%;margin-top:10px}
+.poetry-password-wrap .field{width:100%;padding-right:50px}
+.poetry-password-toggle{position:absolute;right:9px;top:50%;transform:translateY(-50%);width:34px;height:34px;border:0;border-radius:10px;display:grid;place-items:center;background:transparent;color:var(--muted);cursor:pointer}
+.poetry-password-toggle:hover{background:rgba(127,127,127,.14);color:var(--ink)}
+.poetry-password-toggle svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+body.dark .poetry-password-toggle{color:#d0d0d0}
 </style>
 
 <style>
@@ -950,8 +958,13 @@ body.dark .poem-card{
   <div class="modal-card">
     <div class="modal-title">Admin Login</div>
     <div class="modal-text">Sign in with the designated Firebase administrator email and password.</div>
-    <input class="field" id="adminEmailInput" type="email" placeholder="Admin email" autocomplete="username" readonly />
-    <input class="field" id="adminPasswordInput" type="password" placeholder="Password" autocomplete="current-password" />
+    <input class="field" id="adminEmailInput" name="username" type="email" placeholder="Admin email" autocomplete="username" autocapitalize="none" spellcheck="false" />
+    <div class="poetry-password-wrap">
+      <input class="field" id="adminPasswordInput" name="password" type="password" placeholder="Password" autocomplete="current-password" autocapitalize="off" spellcheck="false" />
+      <button class="poetry-password-toggle" id="adminPasswordToggle" type="button" aria-label="Show password" aria-pressed="false" title="Show password">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"></path><circle cx="12" cy="12" r="2.7"></circle></svg>
+      </button>
+    </div>
     <div class="modal-row">
       <button class="modal-btn" id="cancelAdminBtn">Cancel</button>
       <button class="modal-btn" id="unlockAdminBtn">Unlock</button>
@@ -1254,6 +1267,7 @@ const poemAudioInput = document.getElementById("poemAudioInput");
 const audioProcessingNote = document.getElementById("audioProcessingNote");
 const adminEmailInput = document.getElementById("adminEmailInput");
 const adminPasswordInput = document.getElementById("adminPasswordInput");
+const adminPasswordToggle = document.getElementById("adminPasswordToggle");
 
 const prevPoemBtn = document.getElementById("prevPoemBtn");
 const nextPoemBtn = document.getElementById("nextPoemBtn");
@@ -1261,6 +1275,18 @@ const closeReaderBtn = document.getElementById("closeReaderBtn");
 const editCurrentBtn = document.getElementById("editCurrentBtn");
 const deleteCurrentBtn = document.getElementById("deleteCurrentBtn");
 const infoCurrentBtn = document.getElementById("infoCurrentBtn");
+
+
+adminPasswordToggle?.addEventListener("click", () => {
+  const reveal = adminPasswordInput.type === "password";
+  adminPasswordInput.type = reveal ? "text" : "password";
+  adminPasswordToggle.setAttribute("aria-pressed", String(reveal));
+  adminPasswordToggle.setAttribute("aria-label", reveal ? "Hide password" : "Show password");
+  adminPasswordToggle.title = reveal ? "Hide password" : "Show password";
+  adminPasswordToggle.innerHTML = reveal
+    ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.7a2.7 2.7 0 0 0 3.7 3.7M9.9 5.9A10.8 10.8 0 0 1 12 5.7c6.1 0 9.5 6.3 9.5 6.3a15.6 15.6 0 0 1-3.1 3.7M6.2 6.5C3.8 8.1 2.5 12 2.5 12s3.4 6.3 9.5 6.3c1 0 1.9-.2 2.7-.5"/></svg>'
+    : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"></path><circle cx="12" cy="12" r="2.7"></circle></svg>';
+});
 
 function esc(value){
   return String(value ?? "").replace(/[&<>'"]/g, char => ({
@@ -1525,8 +1551,12 @@ function openAdminModal(){
   adminModal.classList.add("open");
   adminModal.setAttribute("aria-hidden","false");
   adminEmailInput.value = ADMIN_EMAIL;
-  adminEmailInput.readOnly = true;
+  adminEmailInput.readOnly = false;
   adminPasswordInput.value = "";
+  adminPasswordInput.type = "password";
+  adminPasswordToggle?.setAttribute("aria-pressed","false");
+  adminPasswordToggle?.setAttribute("aria-label","Show password");
+  if(adminPasswordToggle){adminPasswordToggle.title="Show password";adminPasswordToggle.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"></path><circle cx="12" cy="12" r="2.7"></circle></svg>';}
   setTimeout(()=> (auth.currentUser ? adminPasswordInput : adminEmailInput).focus(),40);
 }
 
