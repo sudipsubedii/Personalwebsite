@@ -4348,16 +4348,24 @@ body.dark-theme .work-switcher__link.is-active {
 .work-panels {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    align-items: stretch;
+    align-items: start;
     position: relative;
     width: 100%;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
     overflow: hidden;
 }
 
+/* Inactive panels are removed from normal flow so only the selected panel
+   determines the section height. This prevents trailing blank space. */
 .work-panel {
     grid-area: 1 / 1;
+    position: absolute;
+    inset: 0 auto auto 0;
     min-width: 0;
     width: 100%;
+    height: auto;
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
@@ -4370,6 +4378,8 @@ body.dark-theme .work-switcher__link.is-active {
 }
 
 .work-panel.is-active {
+    position: relative;
+    inset: auto;
     opacity: 1;
     visibility: visible;
     pointer-events: auto;
@@ -4488,3 +4498,16 @@ html.dark-theme #projects {
     }
 }
 
+
+
+/* Tighten the work section bottom and keep its height content-led. */
+.work-section,
+.work-section > .container,
+.work-panels,
+.work-panel,
+.work-panel > .section-header,
+.work-panel > .projects-grid {
+    margin-bottom: 0;
+}
+.work-section { padding-bottom: 0 !important; }
+.work-panel .projects-grid { padding-bottom: 0; margin-bottom: 0; }
