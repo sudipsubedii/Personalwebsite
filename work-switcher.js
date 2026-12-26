@@ -44,7 +44,8 @@
 
             const projectsNav = document.querySelector('.nav__link[href="#projects"]');
             if (projectsNav) {
-                projectsNav.classList.toggle('active-link', panelName === 'projects');
+                // The header has one Projects label for the combined Research / Projects area.
+                projectsNav.classList.add('active-link');
             }
 
             if (options.focus) {
