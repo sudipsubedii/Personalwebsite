@@ -1832,6 +1832,7 @@ function renderViewerItem(index,animate=true,options={}){
         stage.replaceChildren(error);
       },{once:true});
       if(!img.src || img.src!==path) img.src=path;
+      if(img.complete && img.naturalWidth) handleImageReady();
 
       stage.addEventListener("wheel",event=>{
         if(!viewerImage) return;
