@@ -2980,7 +2980,8 @@ function startSlideshow(){
     });
   }
 
-  const delay=(slideshowSettings.intervalSeconds===4?4:3)*1000;
+  const intervalSeconds=Math.max(1,Math.min(60,Math.round(Number(slideshowSettings.intervalSeconds)||4)));
+  const delay=intervalSeconds*1000;
   slideshowTimer=window.setInterval(()=>{
     if(!slideshowRunning || !viewerOpened) return;
     slideshowStep=(slideshowStep+1)%slideshowPhotoIndexes.length;
