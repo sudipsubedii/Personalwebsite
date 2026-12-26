@@ -140,8 +140,9 @@ h1{font-size:clamp(40px,6vw,88px);line-height:.94;font-weight:900;letter-spacing
 }
 .card:hover{transform:translateY(-5px);box-shadow:var(--shadow-strong)}
 .thumb-wrap{position:relative;overflow:hidden;background:#d0ccc6;line-height:0}
-.thumb{width:100%;display:block;object-fit:cover;transition:transform .5s}
-.card:hover .thumb{transform:scale(1.04)}
+.thumb{width:100%;display:block;object-fit:cover;transition:transform .22s}
+.thumb[data-gallery-src]{background:linear-gradient(135deg,#d8d4ce,#c8c3bc);color:transparent}
+.card:hover .thumb{transform:scale(1.025)}
 /* VIDEO THUMBNAIL — dark overlay + play icon */
 .vid-thumb{
   width:100%;display:flex;align-items:center;justify-content:center;
@@ -283,9 +284,9 @@ h1{font-size:clamp(40px,6vw,88px);line-height:.94;font-weight:900;letter-spacing
 @media(max-width:620px){.admin-grid{grid-template-columns:1fr}.top-controls{top:12px;right:12px;gap:6px}.admin-launch{min-height:40px;padding:0 12px}.icon-btn{width:40px;height:40px}}
 
 /* MODAL — IMMERSIVE APPLE-PHOTOS-STYLE VIEWER */
-.modal-overlay{position:fixed;inset:0;z-index:160;display:none;background:rgba(7,7,7,.93);backdrop-filter:blur(18px) saturate(115%);overflow:hidden}
+.modal-overlay{position:fixed;inset:0;z-index:160;display:none;background:rgba(7,7,7,.97);overflow:hidden}
 .modal-overlay.open{display:block}
-.modal-overlay::before{content:"";position:absolute;inset:-8%;z-index:0;background-image:var(--viewer-bg,none);background-size:cover;background-position:center;filter:blur(34px) saturate(110%);transform:scale(1.08);opacity:.10;pointer-events:none}
+.modal-overlay::before{display:none}
 .modal-card{position:absolute;inset:0;width:100%;height:100%;background:transparent;border:0;border-radius:0;box-shadow:none;overflow:visible}
 #modalContent{position:absolute;inset:0;z-index:1;display:flex;align-items:center;justify-content:center;padding:6vh 5vw 9vh;background:transparent;min-height:0}
 .modal-img-wrap,.modal-vid-wrap{width:100%;height:100%;background:transparent;line-height:0;display:flex;align-items:center;justify-content:center}
@@ -764,6 +765,7 @@ import {
   doc,
   query,
   orderBy,
+  limit,
   onSnapshot,
   addDoc,
   updateDoc,
@@ -799,6 +801,38 @@ const CATEGORIES = ["All","Nature","Portraits","Travel","Events","Wildlife","Str
 let activeFilter = "all";
 let activeCategory = "All";
 let REMOTE_UPLOADED = [];
+const GALLERY_CACHE_KEY="sos-gallery-cache-v3";
+const GALLERY_CACHE_LIMIT=120;
+function restoreGalleryCache(){
+  try{
+    const cached=JSON.parse(localStorage.getItem(GALLERY_CACHE_KEY)||"null");
+    if(!Array.isArray(cached)) return;
+    REMOTE_UPLOADED=cached.slice(0,GALLERY_CACHE_LIMIT).filter(item=>
+      item && typeof item.secure_url==="string" && item.secure_url.startsWith("https://")
+    );
+  }catch{ REMOTE_UPLOADED=[]; }
+}
+function persistGalleryCache(items){
+  try{
+    const safeItems=items.slice(0,GALLERY_CACHE_LIMIT).map(item=>({
+      ...item,
+      uploadedAt:typeof item.uploadedAt?.toDate==="function"
+        ? item.uploadedAt.toDate().toISOString()
+        : item.uploadedAt || null
+    }));
+    localStorage.setItem(GALLERY_CACHE_KEY,JSON.stringify(safeItems));
+  }catch{}
+}
+function sameGalleryItems(a,b){
+  return a.length===b.length && a.every((item,index)=>{
+    const other=b[index];
+    return item.id===other.id &&
+      item.secure_url===other.secure_url &&
+      item.title===other.title &&
+      item.category===other.category &&
+      item.description===other.description;
+  });
+}
 let currentUser = null;
 let adminVerified = false;
 let remoteListenerStarted = false;
@@ -1026,7 +1060,7 @@ document.getElementById("categoryFilters")?.addEventListener("click", event => {
 function cloudinaryPosterUrl(publicId){
   if(!publicId) return "";
   const encoded = String(publicId).split("/").map(encodeURIComponent).join("/");
-  return `https://res.cloudinary.com/${CLOUDINARY_CLOUD_NAME}/video/upload/f_auto,q_auto:eco,so_0,w_640,c_limit/${encoded}.jpg`;
+  return `https://res.cloudinary.com/${CLOUDINARY_CLOUD_NAME}/video/upload/f_auto,q_auto:low,so_0,w_480,c_limit/${encoded}.jpg`;
 }
 
 function cloudinaryVideoFallbackUrl(item){
@@ -1115,53 +1149,103 @@ function getMediaUrl(item){
   ).trim();
 }
 
-function getBrowserImageUrl(item){
+function getBrowserImageUrl(item,width=null){
   const original=getMediaUrl(item);
   if(!original || (item?.resource_type!=="image" && !isImageFile(item))) return original;
   const format=String(item?.format||ext(item?.f||"")).toLowerCase().replace(/^\./,"");
   const needsJpegTranscode=["heic","heif","tif","tiff","raw","dng","cr2","cr3","nef","arw","orf","rw2","raf","srw","pef","3fr","iiq","rwl","kdc","dcr","mos","mrw","nrw","x3f","erf","mef"].includes(format);
+  const displayWidth=width || Math.min(2400,Math.max(1000,Math.ceil(Math.max(window.innerWidth,window.innerHeight)*(window.devicePixelRatio||1))));
   try{
     const u=new URL(original);
     if(!u.hostname.endsWith("res.cloudinary.com")) return original;
     const parts=u.pathname.split("/");
     const uploadIndex=parts.indexOf("upload");
     if(uploadIndex<0) return original;
-    // Keep the original pixel dimensions for zoom, but let Cloudinary
-    // negotiate a modern browser format and efficient quality.
-    parts.splice(uploadIndex+1,0,needsJpegTranscode ? "f_jpg,q_auto" : "f_auto,q_auto");
+    // A screen-sized derivative is enough for viewing; the original remains downloadable.
+    parts.splice(uploadIndex+1,0,needsJpegTranscode
+      ? "f_jpg,q_auto,w_"+displayWidth+",c_limit"
+      : "f_auto,q_auto:good,w_"+displayWidth+",c_limit");
     u.pathname=parts.join("/");
     return u.toString();
   }catch{return original;}
 }
 
-// Small, responsive Cloudinary derivatives are used in the gallery and
-// thumbnail strip. The full-resolution URL remains reserved for the viewer.
+// Lightweight low-quality derivatives for the gallery grid.
 function getGalleryThumbnailUrl(item){
   if(!item || isVideoFile(item)) return "";
   const original=getMediaUrl(item);
   if(!original) return "";
   try{
     const u=new URL(original);
-    if(!u.hostname.endsWith("res.cloudinary.com")) return getBrowserImageUrl(item);
+    if(!u.hostname.endsWith("res.cloudinary.com")) return original;
     const parts=u.pathname.split("/");
     const uploadIndex=parts.indexOf("upload");
-    if(uploadIndex<0) return getBrowserImageUrl(item);
-    parts.splice(uploadIndex+1,0,"f_auto,q_auto:eco,w_720,c_limit");
+    if(uploadIndex<0) return original;
+    parts.splice(uploadIndex+1,0,"f_auto,q_auto:low,w_480,c_limit");
     u.pathname=parts.join("/");
     return u.toString();
-  }catch{return getBrowserImageUrl(item);}
+  }catch{return original;}
 }
 
 const imagePreloadCache=new Map();
-const IMAGE_PRELOAD_RADIUS=1;
 function preloadImageItem(item){
   if(!item || isVideoFile(item)) return;
   const url=getBrowserImageUrl(item);
   if(!url || imagePreloadCache.has(url)) return;
-  const img=new Image(); img.decoding="async"; img.src=url; imagePreloadCache.set(url,img);
+  if(imagePreloadCache.size>=2){
+    const oldest=imagePreloadCache.keys().next().value;
+    imagePreloadCache.delete(oldest);
+  }
+  const img=new Image();
+  img.decoding="async";
+  img.fetchPriority="low";
+  img.src=url;
+  imagePreloadCache.set(url,img);
 }
 function preloadAdjacentImages(index=viewerIndex){
-  for(let d=1;d<=IMAGE_PRELOAD_RADIUS;d++){preloadImageItem(viewerItems[index-d]);preloadImageItem(viewerItems[index+d]);}
+  // Preload only the next image, and only while the browser is idle.
+  const nextItem=viewerItems[index+1];
+  if(!nextItem || isVideoFile(nextItem)) return;
+  const run=()=>preloadImageItem(nextItem);
+  if("requestIdleCallback" in window) window.requestIdleCallback(run,{timeout:1200});
+  else window.setTimeout(run,500);
+}
+
+const EMPTY_THUMBNAIL_PIXEL="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=";
+
+function galleryImageMarkup(url,title,height,index){
+  const source=String(url||"");
+  const immediate=index<2;
+  const src=immediate ? source : EMPTY_THUMBNAIL_PIXEL;
+  const deferred=immediate ? "" : `data-gallery-src="${esc(source)}"`;
+  const priority=index===0 ? "high" : "low";
+  return `<img class="thumb" src="${esc(src)}" ${deferred} alt="${esc(title)}" loading="${immediate?"eager":"lazy"}" fetchpriority="${priority}" decoding="async" width="480" height="${Math.max(120,Math.round(Number(height)||360))}" style="height:${height}px;width:100%;object-fit:cover">`;
+}
+
+let galleryImageObserver=null;
+function activateGalleryImage(image){
+  const source=image?.dataset?.gallerySrc;
+  if(!source) return;
+  image.removeAttribute("data-gallery-src");
+  image.src=source;
+}
+function observeGalleryImages(){
+  const images=gallery.querySelectorAll("img[data-gallery-src]");
+  if(!images.length) return;
+  if(!("IntersectionObserver" in window)){
+    images.forEach(activateGalleryImage);
+    return;
+  }
+  if(!galleryImageObserver){
+    galleryImageObserver=new IntersectionObserver(entries=>{
+      for(const entry of entries){
+        if(!entry.isIntersecting) continue;
+        galleryImageObserver.unobserve(entry.target);
+        activateGalleryImage(entry.target);
+      }
+    },{root:null,rootMargin:"240px 0px",threshold:0.01});
+  }
+  images.forEach(image=>galleryImageObserver.observe(image));
 }
 
 function cardHtml(item,index=0){
@@ -1169,9 +1253,6 @@ function cardHtml(item,index=0){
   const thumbnailPath=isVideoFile(item)
     ? (item.public_id ? cloudinaryPosterUrl(item.public_id) : "")
     : getGalleryThumbnailUrl(item);
-  const imageLoadAttrs=index<5
-    ? 'loading="eager" fetchpriority="high"'
-    : 'loading="lazy" fetchpriority="low"';
   const extension=ext(item.f);
   const title=item.title || String(item.f || "Untitled").replace(/\.[^.]+$/,"" ) || "Untitled";
   const category=item.category || "Other";
@@ -1182,8 +1263,9 @@ function cardHtml(item,index=0){
   const descHtml=descriptionShort ? `<div class="card-description">${esc(descriptionShort)}</div>` : "";
 
   if(item.v){
-    const poster=thumbnailPath;
-    const media=poster ? `<img class="thumb" src="${esc(poster)}" alt="${esc(title)}" ${imageLoadAttrs} decoding="async" style="height:${height}px;width:100%;object-fit:cover">` : `<div class="vid-thumb" style="height:${height}px"><div class="play-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="white"><path d="M8 5v14l11-7z"/></svg></div><div class="vid-label">${esc(extension.toUpperCase())}</div></div>`;
+    const media=thumbnailPath
+      ? galleryImageMarkup(thumbnailPath,title,height,index)
+      : `<div class="vid-thumb" style="height:${height}px"><div class="play-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="white"><path d="M8 5v14l11-7z"/></svg></div><div class="vid-label">${esc(extension.toUpperCase())}</div></div>`;
     return `<article class="card" tabindex="0" ${attrs}>
       <div class="thumb-wrap">${media}</div>
       <div class="card-body"><div class="badge">${esc(category)}</div><div class="title">${esc(title)}</div>${descHtml}<div class="meta">${esc(extension.toUpperCase())} · Click to play</div></div>
@@ -1191,7 +1273,7 @@ function cardHtml(item,index=0){
   }
 
   return `<article class="card" tabindex="0" ${attrs}>
-    <div class="thumb-wrap"><img class="thumb" src="${esc(thumbnailPath || path)}" alt="${esc(title)}" ${imageLoadAttrs} decoding="async" style="height:${height}px;width:100%;object-fit:cover"></div>
+    <div class="thumb-wrap">${galleryImageMarkup(thumbnailPath || path,title,height,index)}</div>
     <div class="card-body"><div class="badge">${esc(category)}</div><div class="title">${esc(title)}</div>${descHtml}<div class="meta">${esc(extension.toUpperCase())}</div></div>
   </article>`;
 }
@@ -1199,9 +1281,15 @@ function cardHtml(item,index=0){
 function renderGallery(){
   const items = allItems().filter(matches);
   countBar.textContent = `${items.length} item${items.length !== 1 ? "s" : ""}`;
+  if(galleryImageObserver){
+    gallery.querySelectorAll("img[data-gallery-src]").forEach(image=>galleryImageObserver.unobserve(image));
+  }
   gallery.innerHTML = items.map((item,index)=>cardHtml(item,index)).join("");
   bindCards();
+  observeGalleryImages();
 }
+
+
 
 function viewerKey(item){ return String(item?.id || item?.public_id || item?.url || item?.f || ""); }
 function formatBytes(bytes){ const n=Number(bytes); if(!n || !Number.isFinite(n)) return "—"; const units=["B","KB","MB","GB"]; let v=n,i=0; while(v>=1024&&i<units.length-1){v/=1024;i++;} return `${v<10&&i>0?v.toFixed(1):Math.round(v)} ${units[i]}`; }
@@ -1366,7 +1454,8 @@ function zoomCurrentImage(factor,clientX=null,clientY=null){
   showZoomHint();
 }
 
-function setViewerBackground(url){ if(url) modal.style.setProperty("--viewer-bg",`url("${String(url).replace(/"/g,"%22")}")`); else modal.style.removeProperty("--viewer-bg"); }
+// Avoid loading and blurring the same full-size photo a second time as a background.
+function setViewerBackground(){ modal.style.removeProperty("--viewer-bg"); }
 function updateViewerControls(){
   const total=viewerItems.length;
   prevBtn.disabled=viewerIndex<=0;
@@ -2434,17 +2523,23 @@ function startRemoteGallery(){
   if(remoteListenerStarted) return;
   remoteListenerStarted = true;
 
-  const mediaQuery = query(collection(db,MEDIA_COLLECTION),orderBy("uploadedAt","desc"));
+  const mediaQuery = query(collection(db,MEDIA_COLLECTION),orderBy("uploadedAt","desc"),limit(GALLERY_CACHE_LIMIT));
 
   onSnapshot(mediaQuery,snapshot => {
-    REMOTE_UPLOADED = snapshot.docs.map(normalizeFirestoreItem).filter(item=>Boolean(item.secure_url));
-    renderFilters();
-    renderGallery();
+    const nextItems=snapshot.docs.map(normalizeFirestoreItem).filter(item=>Boolean(item.secure_url));
+    if(!sameGalleryItems(REMOTE_UPLOADED,nextItems)){
+      REMOTE_UPLOADED=nextItems;
+      renderFilters();
+      renderGallery();
+    }
+    persistGalleryCache(nextItems);
   },error => {
     console.error("Firestore gallery listener failed:",error);
-    REMOTE_UPLOADED = [];
-    renderFilters();
-    renderGallery();
+    // Keep a previously cached gallery visible when the network is unavailable.
+    if(!REMOTE_UPLOADED.length){
+      renderFilters();
+      renderGallery();
+    }
   });
 }
 
@@ -2617,6 +2712,8 @@ window.addEventListener("scroll",() => {
   followRail?.classList.toggle("hide",window.scrollY > 170);
 },{passive:true});
 
+// Paint the most recent gallery snapshot immediately on repeat visits.
+restoreGalleryCache();
 renderFilters();
 renderGallery();
 startRemoteGallery();
