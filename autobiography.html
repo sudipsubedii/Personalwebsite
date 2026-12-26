@@ -748,6 +748,56 @@
     #archiveViewDock .archive-view-option{display:inline-flex!important;visibility:visible!important;opacity:1!important}
     @media(max-width:620px){#archiveViewDock .archive-view-toolbar{align-items:flex-start}}
 
+
+    /* Book navigation arrows sit beside the open page, not in the page-counter row. */
+    .archive-view-book .archive-book-controls{display:flex;align-items:center;justify-content:center;width:100%;min-height:30px}
+    .archive-view-book .archive-book-counter{display:block;text-align:center}
+    .archive-view-book .archive-book-stage{
+      display:grid;
+      grid-template-columns:44px minmax(0,960px) 44px;
+      align-items:center;
+      justify-content:center;
+      gap:clamp(.55rem,2vw,1.5rem);
+      width:100%;
+      min-width:0;
+    }
+    .archive-view-book .archive-book-stage>.archive-entry-item{
+      display:block;
+      width:100%;
+      min-width:0;
+      perspective:1600px;
+      animation:archiveBookPageTurn .58s cubic-bezier(.2,.75,.2,1) both;
+      transform-origin:left center;
+    }
+    .archive-book-side-arrow{
+      display:grid;
+      place-items:center;
+      width:42px;
+      height:42px;
+      border:1px solid rgba(24,24,27,.14);
+      border-radius:50%;
+      background:rgba(255,255,255,.94);
+      color:#29251f;
+      box-shadow:0 5px 16px rgba(15,23,42,.08);
+      cursor:pointer;
+      transition:transform .2s ease,box-shadow .2s ease,background .2s ease,opacity .2s ease;
+    }
+    .archive-book-side-arrow svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .archive-book-side-arrow:not(:disabled):hover{transform:scale(1.08);box-shadow:0 9px 22px rgba(15,23,42,.14);background:#fff}
+    .archive-book-side-arrow:disabled{opacity:.28;cursor:not-allowed;box-shadow:none}
+    html[data-theme="dark"] .archive-book-side-arrow{background:#252630;border-color:#3a3d48;color:#f4f4f5;box-shadow:0 5px 16px rgba(0,0,0,.24)}
+    html[data-theme="dark"] .archive-book-side-arrow:not(:disabled):hover{background:#30313b}
+    @media(max-width:700px){
+      .archive-view-book .archive-book-stage{grid-template-columns:34px minmax(0,1fr) 34px;gap:.45rem}
+      .archive-book-side-arrow{width:34px;height:34px}
+      .archive-book-side-arrow svg{width:16px;height:16px}
+    }
+    @media(max-width:420px){
+      .archive-view-book .archive-book-stage{grid-template-columns:28px minmax(0,1fr) 28px;gap:.3rem}
+      .archive-book-side-arrow{width:28px;height:28px}
+      .archive-book-side-arrow svg{width:14px;height:14px}
+    }
+
   </style>
 </head>
 <body class="bg-[#faf9f5] text-zinc-900 transition-colors duration-200 dark:bg-[#18191e] dark:text-zinc-300">
@@ -3149,10 +3199,8 @@
             ${options.map(option => `<button type="button" class="archive-view-option ${mode===option.id?'is-active':''}" data-archive-view="${option.id}" aria-pressed="${mode===option.id}" title="${option.description}"><span class="archive-view-option-icon" aria-hidden="true">${option.icon}</span><span>${option.label}</span></button>`).join('')}
           </div>
         </div>
-        <div class="archive-book-controls ${mode==='book'?'is-visible':''}" aria-label="Book pages">
-          <button type="button" class="archive-book-step" data-book-step="-1" ${page<=0?'disabled':''} aria-label="Previous page">←</button>
+        <div class="archive-book-controls ${mode==='book'?'is-visible':''}" aria-label="Book page number" aria-live="polite">
           <span class="archive-book-counter">PAGE ${total ? page+1 : 0} / ${total}</span>
-          <button type="button" class="archive-book-step" data-book-step="1" ${page>=total-1?'disabled':''} aria-label="Next page">→</button>
         </div>`;
       toolbar.querySelectorAll('[data-archive-view]').forEach(button => {
         button.addEventListener('click', () => {
@@ -3217,14 +3265,14 @@
         return;
       }
 
-      sec.entries.forEach((entry, idx) => {
+      const createArchiveEntryArticle = (entry, idx, isBookPage = false) => {
         const article = document.createElement('article');
         article.id = `entry-${sectionId}-${idx}`;
         article.className = 'relative fade-enter archive-entry-item';
         article.dataset.page = String(idx + 1);
-        if (viewMode === 'book') article.classList.toggle('is-book-active', idx === bookPage);
+        if (isBookPage) article.classList.add('is-book-active');
         article.innerHTML = renderArchivePreviewCard(sectionId, entry, idx);
-        if (viewMode === 'book' && idx === bookPage) {
+        if (isBookPage) {
           const card = article.querySelector('.archive-entry-card');
           card?.classList.add('is-expanded');
           card?.querySelector('[data-expand-entry="true"]')?.setAttribute('aria-expanded','true');
@@ -3232,8 +3280,49 @@
           if (readButton) readButton.textContent = 'Close book';
           card?.insertAdjacentHTML('afterbegin', `<div class="archive-book-page-number">PAGE ${idx+1} / ${sec.entries.length}</div>`);
         }
-        entriesEl.appendChild(article);
-      });
+        return article;
+      };
+
+      if (viewMode === 'book' && sec.entries.length) {
+        const stage = document.createElement('div');
+        stage.className = 'archive-book-stage';
+        stage.setAttribute('aria-label', 'Book page navigation');
+
+        const previousButton = document.createElement('button');
+        previousButton.type = 'button';
+        previousButton.className = 'archive-book-side-arrow';
+        previousButton.disabled = bookPage <= 0;
+        previousButton.setAttribute('aria-label', 'Previous book page');
+        previousButton.title = 'Previous page';
+        previousButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5 7.5 12l7 7"></path></svg>';
+        previousButton.addEventListener('click', () => {
+          if (bookPage <= 0) return;
+          setArchiveBookPage(sectionId, bookPage - 1);
+          renderSection(sectionId);
+        });
+
+        const nextButton = document.createElement('button');
+        nextButton.type = 'button';
+        nextButton.className = 'archive-book-side-arrow';
+        nextButton.disabled = bookPage >= sec.entries.length - 1;
+        nextButton.setAttribute('aria-label', 'Next book page');
+        nextButton.title = 'Next page';
+        nextButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5 7 7-7 7"></path></svg>';
+        nextButton.addEventListener('click', () => {
+          if (bookPage >= sec.entries.length - 1) return;
+          setArchiveBookPage(sectionId, bookPage + 1);
+          renderSection(sectionId);
+        });
+
+        stage.appendChild(previousButton);
+        stage.appendChild(createArchiveEntryArticle(sec.entries[bookPage], bookPage, true));
+        stage.appendChild(nextButton);
+        entriesEl.appendChild(stage);
+      } else if (viewMode !== 'book') {
+        sec.entries.forEach((entry, idx) => {
+          entriesEl.appendChild(createArchiveEntryArticle(entry, idx, false));
+        });
+      }
 
       bindArchiveInteractions(sectionId);
     }
