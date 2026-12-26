@@ -3643,18 +3643,46 @@ select {
         text-align: center;
     }
 
+    /* Tablet / resized desktop hero: keep social links, copy and portrait
+       in three dedicated columns so the portrait never collapses to icon width. */
     .home__content {
-        grid-template-columns: 52px minmax(0, 1fr);
-        gap: 1rem;
+        display: grid;
+        grid-template-columns: 44px minmax(0, 1.15fr) minmax(210px, .85fr);
+        align-items: center;
+        gap: 1.25rem;
+    }
+
+    .home__social {
+        grid-column: 1;
+        grid-row: 1;
+        justify-self: center;
+        align-self: center;
+        transform: none;
     }
 
     .home__data {
-        grid-column: 1 / -1;
+        grid-column: 2;
+        grid-row: 1;
         min-width: 0;
+        text-align: left;
+    }
+
+    .home__img {
+        grid-column: 3;
+        grid-row: 1;
+        order: 0;
+        justify-self: center;
+        align-self: center;
+        width: min(100%, 270px);
+        min-width: 0;
+        aspect-ratio: 200 / 187;
     }
 
     .home__blob {
-        width: clamp(180px, 28vw, 240px);
+        display: block;
+        width: 100%;
+        max-width: 270px;
+        height: auto;
     }
 
     .about__hero {
