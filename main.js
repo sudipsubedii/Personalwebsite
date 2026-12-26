@@ -397,11 +397,12 @@ cards.forEach(card => {
 /* ==================== ONE-PAGE RESEARCH / PROJECTS SWITCHER ==================== */
 (function() {
     const deck = document.querySelector('.work-panels')
+    const switcher = document.querySelector('.work-switcher')
     const tabs = Array.from(document.querySelectorAll('[data-work-tab]'))
     const panels = Array.from(document.querySelectorAll('[data-work-panel]'))
     const workSection = document.getElementById('research')
 
-    if (!deck || !tabs.length || !panels.length || !workSection) return
+    if (!deck || !switcher || !tabs.length || !panels.length || !workSection) return
 
     const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -434,10 +435,11 @@ cards.forEach(card => {
         }
     }
 
-    // Delegate clicks from the shared switcher so the full button surface works.
-    deck.addEventListener('click', event => {
+    // The buttons are siblings of .work-panels, so handle clicks on the
+    // switcher itself (not the panel container).
+    switcher.addEventListener('click', event => {
         const tab = event.target.closest('[data-work-tab]')
-        if (!tab || !deck.contains(tab)) return
+        if (!tab || !switcher.contains(tab)) return
         event.preventDefault()
         activateWorkPanel(tab.dataset.workTab)
     })
