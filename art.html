@@ -1987,52 +1987,53 @@ function renderViewerItem(index,animate=true,options={}){
 function lockViewerPage(){
   if(viewerPageLockSnapshot) return;
 
-  viewerReturnScrollY=Math.max(0,window.scrollY||window.pageYOffset||0);
+  // Save the current document position BEFORE the fixed viewer is displayed.
+  viewerReturnScrollY=Math.max(
+    0,
+    window.scrollY ||
+    window.pageYOffset ||
+    document.documentElement.scrollTop ||
+    document.body.scrollTop ||
+    0
+  );
+
   viewerPageLockSnapshot={
-    body:{
-      position:document.body.style.position,
-      top:document.body.style.top,
-      left:document.body.style.left,
-      right:document.body.style.right,
-      width:document.body.style.width,
-      overflow:document.body.style.overflow
-    },
-    html:{
-      overflow:document.documentElement.style.overflow,
-      scrollBehavior:document.documentElement.style.scrollBehavior
-    }
+    scrollBehavior:document.documentElement.style.scrollBehavior
   };
 
-  // Freeze the page at its current vertical position during the viewer session.
-  document.documentElement.style.overflow="hidden";
-  document.body.style.position="fixed";
-  document.body.style.top=`-${viewerReturnScrollY}px`;
-  document.body.style.left="0";
-  document.body.style.right="0";
-  document.body.style.width="100%";
-  document.body.style.overflow="hidden";
+  // The photo viewer is already position:fixed and covers the viewport.
+  // Do not fix the body or change its overflow: those changes can make
+  // Chromium restore the page at scrollY=0 when fullscreen is exited.
 }
 
 function restoreViewerPage(){
   if(!viewerPageLockSnapshot) return;
 
-  const snapshot=viewerPageLockSnapshot;
+  const savedBehavior=viewerPageLockSnapshot.scrollBehavior;
   const returnY=viewerReturnScrollY;
   viewerPageLockSnapshot=null;
 
-  document.body.style.position=snapshot.body.position;
-  document.body.style.top=snapshot.body.top;
-  document.body.style.left=snapshot.body.left;
-  document.body.style.right=snapshot.body.right;
-  document.body.style.width=snapshot.body.width;
-  document.body.style.overflow=snapshot.body.overflow;
-
-  document.documentElement.style.overflow=snapshot.html.overflow;
+  // Restore after the modal has been removed from layout. Repeat on the next
+  // frames because fullscreenchange and keydown(Escape) can fire in different
+  // orders across browsers.
   document.documentElement.style.scrollBehavior="auto";
-  window.scrollTo(0,returnY);
 
+  const restorePosition=()=>{
+    window.scrollTo(0,returnY);
+    document.documentElement.scrollTop=returnY;
+    document.body.scrollTop=returnY;
+  };
+
+  restorePosition();
   requestAnimationFrame(()=>{
-    document.documentElement.style.scrollBehavior=snapshot.html.scrollBehavior;
+    restorePosition();
+    requestAnimationFrame(()=>{
+      restorePosition();
+      window.setTimeout(()=>{
+        restorePosition();
+        document.documentElement.style.scrollBehavior=savedBehavior;
+      },80);
+    });
   });
 }
 
@@ -2049,13 +2050,13 @@ function openModal(card){
     }
     if(index<0) index=0;
 
+    lockViewerPage();
     viewerItems=items;
     viewerIndex=index;
     viewerOpened=true;
 
     modal.classList.add("open");
     modal.setAttribute("aria-hidden","false");
-    lockViewerPage();
     modalInfo.classList.remove("show");
     infoBtn.classList.remove("active");
 
@@ -3072,12 +3073,12 @@ topSlideshowLaunch?.addEventListener("click",()=>{
     return;
   }
 
+  lockViewerPage();
   viewerItems=items;
   viewerIndex=firstPhotoIndex;
   viewerOpened=true;
   modal.classList.add("open");
   modal.setAttribute("aria-hidden","false");
-  lockViewerPage();
   modalInfo.classList.remove("show");
   infoBtn.classList.remove("active");
   renderViewerItem(firstPhotoIndex,false);
