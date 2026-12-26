@@ -4247,3 +4247,82 @@ select {
         padding-inline: 0;
     }
 }
+
+/* Research / Projects section switcher */
+.work-section {
+    scroll-margin-top: 6.5rem;
+}
+
+.work-switcher {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: .45rem;
+    width: fit-content;
+    max-width: calc(100% - 2rem);
+    margin: 0 auto 2rem;
+    padding: .35rem;
+    border: 1px solid var(--dark-border, rgba(30, 41, 59, .12));
+    border-radius: 999px;
+    background: var(--section-card-color, rgba(255,255,255,.82));
+    box-shadow: 0 8px 24px rgba(15, 23, 42, .06);
+}
+
+.work-switcher__link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 7.5rem;
+    min-height: 2.65rem;
+    padding: .65rem 1.25rem;
+    border-radius: 999px;
+    color: var(--title-color, #20242a);
+    font-size: .92rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background-color .18s ease, color .18s ease, transform .18s ease, box-shadow .18s ease;
+}
+
+.work-switcher__link:hover {
+    transform: translateY(-1px);
+    background: rgba(123, 182, 60, .12);
+}
+
+.work-switcher__link.is-active {
+    background: #7bb63c;
+    color: #fff;
+    box-shadow: 0 5px 14px rgba(123, 182, 60, .24);
+}
+
+body.dark-theme .work-switcher {
+    background: var(--dark-surface-bg, #20232a);
+    border-color: var(--dark-border, rgba(255,255,255,.12));
+}
+
+body.dark-theme .work-switcher__link {
+    color: var(--title-color, #f4f4f5);
+}
+
+body.dark-theme .work-switcher__link.is-active {
+    color: #fff;
+}
+
+#research .research-grid {
+    grid-template-columns: minmax(0, 760px);
+    justify-content: center;
+}
+
+@media (max-width: 480px) {
+    .work-switcher {
+        margin-bottom: 1.4rem;
+    }
+    .work-switcher__link {
+        min-width: 6.6rem;
+        min-height: 2.45rem;
+        padding: .55rem 1rem;
+        font-size: .86rem;
+    }
+    #research .research-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
