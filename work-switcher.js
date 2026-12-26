@@ -44,8 +44,10 @@
 
             const projectsNav = document.querySelector('.nav__link[href="#projects"]');
             if (projectsNav) {
-                // The header has one Projects label for the combined Research / Projects area.
-                projectsNav.classList.add('active-link');
+                // Both tabs share one header item. Keep a separate class so the
+                // general page scroll-spy cannot accidentally remove this highlight.
+                projectsNav.classList.add('work-nav-active');
+                projectsNav.setAttribute('aria-current', 'location');
             }
 
             if (options.focus) {
@@ -102,8 +104,26 @@
             });
         });
 
+        const projectsNav = document.querySelector('.nav__link[href="#projects"]');
+        const syncHeaderHighlight = function () {
+            if (!projectsNav) return;
+            const bounds = workSection.getBoundingClientRect();
+            const header = document.getElementById('header');
+            const headerHeight = header ? header.getBoundingClientRect().height : 0;
+            const sectionVisible = bounds.bottom > headerHeight && bounds.top < window.innerHeight;
+            projectsNav.classList.toggle('work-nav-active', sectionVisible);
+            if (sectionVisible) projectsNav.setAttribute('aria-current', 'location');
+            else projectsNav.removeAttribute('aria-current');
+        };
+
+        // Keep the one Projects header label highlighted while either panel is visible.
+        window.addEventListener('scroll', syncHeaderHighlight, { passive: true });
+        window.addEventListener('resize', syncHeaderHighlight);
+        syncHeaderHighlight();
+
         const initialPanel = window.location.hash === '#projects' ? 'projects' : 'research';
         activate(initialPanel);
+        syncHeaderHighlight();
 
         window.addEventListener('hashchange', function () {
             if (window.location.hash === '#projects') {
