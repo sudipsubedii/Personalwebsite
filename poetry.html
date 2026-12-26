@@ -525,13 +525,333 @@ textarea.field{min-height:120px;resize:vertical}
   .audio-processing-note.show{display:block;}
 </style>
 
+<style id="poetry-modern-buttons">
+/* Modern, calm controls for the Poetry page */
+.topbar{
+  align-items:center;
+  gap:10px;
+  padding:14px 20px;
+}
+
+.topbar .toggle,
+.topbar .admin-toggle,
+.back-home{
+  min-height:44px;
+  padding:0 16px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:9px;
+  border:1px solid rgba(32,36,42,.09);
+  border-radius:999px;
+  background:rgba(255,255,255,.76);
+  color:#20242a;
+  box-shadow:0 6px 20px rgba(30,28,24,.07),inset 0 1px 0 rgba(255,255,255,.8);
+  backdrop-filter:blur(18px) saturate(145%);
+  -webkit-backdrop-filter:blur(18px) saturate(145%);
+  font-size:12px;
+  font-weight:750;
+  letter-spacing:.01em;
+  text-decoration:none;
+  transition:transform .2s ease,box-shadow .2s ease,background .2s ease,border-color .2s ease;
+}
+
+.topbar .toggle:hover,
+.topbar .admin-toggle:hover,
+.back-home:hover{
+  transform:translateY(-2px);
+  background:#fff;
+  border-color:rgba(123,182,60,.34);
+  box-shadow:0 12px 28px rgba(30,28,24,.12),0 0 0 3px rgba(123,182,60,.08);
+  color:#171b16;
+}
+
+.topbar .toggle:active,
+.topbar .admin-toggle:active,
+.back-home:active{
+  transform:translateY(0) scale(.97);
+}
+
+.topbar .toggle:focus-visible,
+.topbar .admin-toggle:focus-visible,
+.back-home:focus-visible,
+.profile-social-link:focus-visible,
+.action-btn:focus-visible,
+.modal-btn:focus-visible,
+.nav-btn:focus-visible,
+.close:focus-visible{
+  outline:3px solid rgba(123,182,60,.38);
+  outline-offset:3px;
+}
+
+.back-home{
+  position:fixed;
+  top:14px;
+  left:18px;
+  z-index:40;
+}
+
+.back-home svg{
+  width:16px;
+  height:16px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:2;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+
+.theme-toggle{
+  min-width:100px;
+}
+
+.theme-toggle .theme-icon{
+  width:17px;
+  height:17px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.8;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+
+.theme-icon-sun{display:none}
+body.dark .theme-icon-moon{display:none}
+body.dark .theme-icon-sun{display:block}
+
+body.dark .topbar .toggle,
+body.dark .topbar .admin-toggle,
+body.dark .back-home{
+  background:rgba(39,39,39,.84);
+  border-color:rgba(255,255,255,.11);
+  color:#f6f6f4;
+  box-shadow:0 8px 24px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.05);
+}
+
+body.dark .topbar .toggle:hover,
+body.dark .topbar .admin-toggle:hover,
+body.dark .back-home:hover{
+  background:#333;
+  border-color:rgba(255,255,255,.2);
+  color:#fff;
+  box-shadow:0 12px 30px rgba(0,0,0,.34),0 0 0 3px rgba(255,255,255,.05);
+}
+
+.profile-social-link{
+  min-height:40px;
+  padding:0 15px;
+  border-radius:999px;
+  background:rgba(255,255,255,.76);
+  border-color:rgba(32,36,42,.08);
+  box-shadow:0 4px 14px rgba(30,28,24,.045);
+  font-size:12px;
+  font-weight:750;
+}
+
+.profile-social-link:hover{
+  transform:translateY(-2px);
+  background:var(--paper);
+  border-color:rgba(123,182,60,.42);
+  box-shadow:0 9px 20px rgba(30,28,24,.09);
+}
+
+body.dark .profile-social-link{
+  background:#292929;
+  border-color:rgba(255,255,255,.1);
+  color:var(--ink);
+  box-shadow:0 6px 18px rgba(0,0,0,.18);
+}
+
+.action-btn,
+.modal-btn,
+.nav-btn{
+  min-height:42px;
+  padding:0 17px;
+  border:1px solid rgba(32,36,42,.09);
+  border-radius:13px;
+  background:rgba(255,255,255,.82);
+  color:#20242a;
+  box-shadow:0 5px 15px rgba(30,28,24,.055);
+  font-size:12px;
+  font-weight:750;
+  transition:transform .18s ease,box-shadow .18s ease,background .18s ease,border-color .18s ease;
+}
+
+.action-btn:hover,
+.modal-btn:hover,
+.nav-btn:hover{
+  transform:translateY(-2px);
+  background:#fff;
+  border-color:rgba(123,182,60,.4);
+  box-shadow:0 10px 22px rgba(30,28,24,.1);
+}
+
+#savePoemBtn,
+#unlockAdminBtn{
+  background:#20242a;
+  color:#fff;
+  border-color:#20242a;
+}
+
+#savePoemBtn:hover,
+#unlockAdminBtn:hover{
+  background:#343a40;
+  border-color:#343a40;
+  color:#fff;
+}
+
+#deleteCurrentBtn{
+  color:#b34444;
+  border-color:rgba(179,68,68,.18);
+  background:rgba(179,68,68,.055);
+}
+
+.nav-btn{
+  width:42px;
+  min-width:42px;
+  height:42px;
+  padding:0;
+  display:inline-grid;
+  place-items:center;
+  border-radius:50%;
+  font-size:20px;
+  line-height:1;
+}
+
+#infoCurrentBtn{
+  width:42px;
+  height:42px;
+  min-width:42px;
+  padding:0;
+  border-radius:50%;
+  display:inline-grid;
+  place-items:center;
+}
+
+.close{
+  width:42px;
+  height:42px;
+  padding:0;
+  border:1px solid var(--border);
+  border-radius:50%;
+  display:inline-grid;
+  place-items:center;
+  background:var(--paper);
+  box-shadow:0 5px 15px rgba(30,28,24,.055);
+  transition:transform .18s ease,background .18s ease;
+}
+
+.close:hover{
+  transform:rotate(90deg);
+  background:rgba(179,68,68,.08);
+}
+
+body.dark .action-btn,
+body.dark .modal-btn,
+body.dark .nav-btn,
+body.dark .close{
+  background:#292929;
+  color:#f5f5f5;
+  border-color:rgba(255,255,255,.1);
+  box-shadow:0 8px 22px rgba(0,0,0,.2);
+}
+
+body.dark #savePoemBtn,
+body.dark #unlockAdminBtn{
+  background:#f3f3f1;
+  color:#171717;
+  border-color:#f3f3f1;
+}
+
+body.dark #deleteCurrentBtn{
+  background:rgba(215,95,95,.1);
+  color:#ffaaaa;
+  border-color:rgba(215,95,95,.22);
+}
+
+.poem-card{
+  border-radius:17px;
+  border-color:rgba(32,36,42,.075);
+  box-shadow:0 3px 12px rgba(30,28,24,.035);
+  transition:transform .2s ease,background .2s ease,border-color .2s ease,box-shadow .2s ease;
+}
+
+.poem-card:hover{
+  transform:translateY(-2px);
+  border-color:rgba(123,182,60,.32);
+  box-shadow:0 9px 22px rgba(30,28,24,.08);
+}
+
+body.dark .poem-card{
+  border-color:rgba(255,255,255,.08);
+  box-shadow:0 6px 20px rgba(0,0,0,.15);
+}
+
+@media(max-width:600px){
+  .topbar{
+    padding:10px 12px;
+    gap:7px;
+  }
+  .topbar .toggle,
+  .topbar .admin-toggle,
+  .back-home{
+    min-height:42px;
+    padding:0 13px;
+    font-size:11px;
+  }
+  .back-home{
+    top:10px;
+    left:10px;
+  }
+  .theme-toggle{
+    min-width:88px;
+  }
+  .theme-toggle .theme-icon,
+  .back-home svg{
+    width:16px;
+    height:16px;
+  }
+  .profile-social-link{
+    min-height:40px;
+    padding:0 13px;
+  }
+  .action-btn,
+  .modal-btn,
+  .nav-btn,
+  .close{
+    min-height:42px;
+  }
+}
+
+@media(max-width:380px){
+  .topbar{
+    padding:9px 10px;
+  }
+  .topbar .toggle,
+  .topbar .admin-toggle,
+  .back-home{
+    min-height:40px;
+    padding:0 11px;
+  }
+  .theme-toggle{
+    min-width:82px;
+  }
+}
+</style>
 </head>
 <body>
 
 <div class="topbar">
-  <a class="toggle back-home" href="index.html" aria-label="Back to homepage" title="Back to homepage">← Back</a>
+  <a class="toggle back-home" href="index.html" aria-label="Back to homepage" title="Back to homepage">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"></path></svg>
+    <span>Back</span>
+  </a>
   <button class="admin-toggle" id="adminToggle" style="display:none">Upload</button>
-  <button class="toggle" id="darkToggle">Dark</button>
+  <button class="toggle theme-toggle" id="darkToggle" type="button" aria-label="Toggle dark mode" aria-pressed="false" title="Toggle appearance">
+    <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.2A8.5 8.5 0 0 1 8.8 3.8 8.7 8.7 0 1 0 20.2 15.2Z"></path><path d="M16.8 3.5v4M14.8 5.5h4"></path></svg>
+    <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"></path></svg>
+    <span>Theme</span>
+  </button>
 </div>
 
 <div class="admin-panel" id="adminPanel">
@@ -883,13 +1203,24 @@ to feel whole.`},
 even when unnoticed.`}
 ];
 
+function syncThemeButton(){
+  const isDark=document.body.classList.contains("dark");
+  const button=document.getElementById("darkToggle");
+  if(!button) return;
+  button.setAttribute("aria-pressed",String(isDark));
+  button.setAttribute("aria-label",isDark?"Switch to light mode":"Switch to dark mode");
+  button.title=isDark?"Switch to light mode":"Switch to dark mode";
+}
+
 function toggleDark(){
-  document.body.classList.toggle("dark");
-  localStorage.setItem("darkMode", document.body.classList.contains("dark"));
+  const isDark=document.body.classList.toggle("dark");
+  localStorage.setItem("darkMode",String(isDark));
+  syncThemeButton();
 }
 if(localStorage.getItem("darkMode")==="true"){
   document.body.classList.add("dark");
 }
+syncThemeButton();
 
 let poems = [];
 let adminOpen = false;
