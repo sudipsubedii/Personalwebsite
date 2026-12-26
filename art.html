@@ -1259,6 +1259,8 @@ let viewerIndex = -1;
 let viewerTouchStartX = 0;
 let viewerTouchStartY = 0;
 let viewerOpened = false;
+let viewerReturnScrollY = 0;
+let viewerPageLockSnapshot = null;
 let viewerZoom = 1;
 let viewerFitScale = 1;
 let viewerPanX = 0;
@@ -1982,6 +1984,58 @@ function renderViewerItem(index,animate=true,options={}){
   }
 }
 
+function lockViewerPage(){
+  if(viewerPageLockSnapshot) return;
+
+  viewerReturnScrollY=Math.max(0,window.scrollY||window.pageYOffset||0);
+  viewerPageLockSnapshot={
+    body:{
+      position:document.body.style.position,
+      top:document.body.style.top,
+      left:document.body.style.left,
+      right:document.body.style.right,
+      width:document.body.style.width,
+      overflow:document.body.style.overflow
+    },
+    html:{
+      overflow:document.documentElement.style.overflow,
+      scrollBehavior:document.documentElement.style.scrollBehavior
+    }
+  };
+
+  // Freeze the page at its current vertical position during the viewer session.
+  document.documentElement.style.overflow="hidden";
+  document.body.style.position="fixed";
+  document.body.style.top=`-${viewerReturnScrollY}px`;
+  document.body.style.left="0";
+  document.body.style.right="0";
+  document.body.style.width="100%";
+  document.body.style.overflow="hidden";
+}
+
+function restoreViewerPage(){
+  if(!viewerPageLockSnapshot) return;
+
+  const snapshot=viewerPageLockSnapshot;
+  const returnY=viewerReturnScrollY;
+  viewerPageLockSnapshot=null;
+
+  document.body.style.position=snapshot.body.position;
+  document.body.style.top=snapshot.body.top;
+  document.body.style.left=snapshot.body.left;
+  document.body.style.right=snapshot.body.right;
+  document.body.style.width=snapshot.body.width;
+  document.body.style.overflow=snapshot.body.overflow;
+
+  document.documentElement.style.overflow=snapshot.html.overflow;
+  document.documentElement.style.scrollBehavior="auto";
+  window.scrollTo(0,returnY);
+
+  requestAnimationFrame(()=>{
+    document.documentElement.style.scrollBehavior=snapshot.html.scrollBehavior;
+  });
+}
+
 function openModal(card){
   try{
     const items=allItems().filter(matches);
@@ -2001,7 +2055,7 @@ function openModal(card){
 
     modal.classList.add("open");
     modal.setAttribute("aria-hidden","false");
-    document.body.style.overflow="hidden";
+    lockViewerPage();
     modalInfo.classList.remove("show");
     infoBtn.classList.remove("active");
 
@@ -2021,7 +2075,7 @@ function closeModal(){
   setViewerBackground("");
   deleteDialog.classList.remove("open");
   deleteDialog.setAttribute("aria-hidden","true");
-  document.body.style.overflow="";
+  restoreViewerPage();
   viewerOpened=false;
   viewerItems=[];
   viewerIndex=-1;
@@ -2062,6 +2116,20 @@ function bindCards(){
 }
 prevBtn.addEventListener("click",()=>moveViewer(-1)); nextBtn.addEventListener("click",()=>moveViewer(1));
 fullscreenBtn.addEventListener("click",async()=>{try{if(!document.fullscreenElement) await modal.requestFullscreen?.(); else await document.exitFullscreen?.();}catch{}});
+document.addEventListener("fullscreenchange",()=>{
+  if(document.fullscreenElement===modal){
+    requestAnimationFrame(()=>fitCurrentImage());
+    return;
+  }
+
+  // Refit the viewer when the browser returns from fullscreen to the page viewport.
+  if(viewerOpened && modal.classList.contains("open")){
+    requestAnimationFrame(()=>{
+      if(viewerOpened && modal.classList.contains("open")) fitCurrentImage();
+    });
+  }
+});
+
 fitBtn?.addEventListener("click",()=>{
   fitCurrentImage();
 });
@@ -3009,7 +3077,7 @@ topSlideshowLaunch?.addEventListener("click",()=>{
   viewerOpened=true;
   modal.classList.add("open");
   modal.setAttribute("aria-hidden","false");
-  document.body.style.overflow="hidden";
+  lockViewerPage();
   modalInfo.classList.remove("show");
   infoBtn.classList.remove("active");
   renderViewerItem(firstPhotoIndex,false);
