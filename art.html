@@ -481,6 +481,63 @@ h1{font-size:clamp(40px,6vw,88px);line-height:.94;font-weight:900;letter-spacing
   background:var(--bg);color:var(--text);border:1px solid var(--border);
   font-size:11px;font-weight:800;
 }
+
+/* SLIDESHOW STUDIO — admin settings */
+.slideshow-admin{
+  margin-top:24px;padding:18px;border:1px solid var(--border);
+  border-radius:20px;background:var(--bg);
+}
+.slideshow-admin-heading{
+  display:flex;align-items:flex-start;justify-content:space-between;gap:12px;
+  margin-bottom:12px;
+}
+.slideshow-admin-heading h3{font-size:16px;letter-spacing:-.02em}
+.slideshow-admin-heading p{margin-top:5px;font-size:11px;line-height:1.5;color:var(--muted)}
+.slideshow-admin-tag{
+  flex:0 0 auto;padding:6px 9px;border:1px solid var(--border);
+  border-radius:999px;font-size:8px;font-weight:900;letter-spacing:.12em;color:var(--muted);
+}
+.slideshow-helper{margin-top:6px;font-size:10px;line-height:1.45;color:var(--muted)}
+.slideshow-admin-preview{
+  display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:13px;
+}
+.slideshow-preview-label{
+  width:100%;font-size:9px;font-weight:900;letter-spacing:.12em;color:var(--muted);margin-bottom:2px;
+}
+.slideshow-admin-preview span:not(.slideshow-preview-label){
+  padding:6px 9px;border-radius:999px;border:1px solid var(--border);
+  background:var(--card);font-size:9px;font-weight:750;color:var(--muted);
+}
+.slideshow-save-row{margin-top:14px}
+.slideshow-toggle.active{background:rgba(255,255,255,.92);color:#111;border-color:transparent}
+.ss-transition{will-change:opacity,transform,filter}
+.ss-transition-fade{animation:ssFadeIn .72s ease both}
+.ss-transition-slide{animation:ssSlideIn .62s cubic-bezier(.2,.75,.25,1) both}
+.ss-transition-reverse{animation-name:ssSlideInReverse}
+.ss-transition-zoom{animation:ssZoomIn .78s cubic-bezier(.2,.75,.25,1) both}
+.ss-transition-blur{animation:ssBlurIn .82s ease both}
+.ss-transition-kenburns{animation:ssKenBurns var(--slideshow-duration,3s) ease both}
+@keyframes ssFadeIn{from{opacity:0}to{opacity:1}}
+@keyframes ssSlideIn{from{opacity:0;transform:translateX(42px)}to{opacity:1;transform:translateX(0)}}
+@keyframes ssSlideInReverse{from{opacity:0;transform:translateX(-42px)}to{opacity:1;transform:translateX(0)}}
+@keyframes ssZoomIn{from{opacity:0;transform:scale(.93)}to{opacity:1;transform:scale(1)}}
+@keyframes ssBlurIn{from{opacity:0;filter:blur(14px)}to{opacity:1;filter:blur(0)}}
+@keyframes ssKenBurns{
+  0%{opacity:0;transform:scale(1.035)}
+  18%{opacity:1}
+  100%{opacity:1;transform:scale(1)}
+}
+@media(max-width:620px){
+  .slideshow-admin{padding:14px;border-radius:16px}
+  .slideshow-admin-heading{display:block}
+  .slideshow-admin-tag{display:inline-flex;margin-top:9px}
+  .modal-controls{top:12px;right:12px;gap:6px}
+  .mini-btn{width:38px;height:38px}
+}
+@media(prefers-reduced-motion:reduce){
+  .ss-transition{animation:none!important}
+}
+
 </style>
 </head>
 <body>
@@ -642,6 +699,65 @@ h1{font-size:clamp(40px,6vw,88px);line-height:.94;font-weight:900;letter-spacing
         <strong>Administrator access:</strong> this dashboard is available only to the configured Firebase UID. Firestore Security Rules enforce the same UID restriction for gallery changes.
       </div>
     </form>
+
+    <section class="slideshow-admin" aria-labelledby="slideshowAdminTitle">
+      <div class="slideshow-admin-heading">
+        <div>
+          <h3 id="slideshowAdminTitle">Slideshow Studio</h3>
+          <p>Upload background music, choose a visual transition and set the photo interval.</p>
+        </div>
+        <span class="slideshow-admin-tag">GALLERY SETTINGS</span>
+      </div>
+
+      <div class="admin-field">
+        <label for="slideshowMusicFile">Upload background music</label>
+        <input id="slideshowMusicFile" type="file" accept="audio/*,.mp3,.m4a,.aac,.ogg,.oga,.wav,.flac" />
+        <div class="slideshow-helper">MP3, M4A, AAC, OGG or WAV · Maximum 40 MB per track.</div>
+      </div>
+      <div class="admin-actions">
+        <button class="admin-secondary" id="uploadSlideshowMusic" type="button">Upload track</button>
+      </div>
+
+      <div class="admin-grid">
+        <div class="admin-field">
+          <label for="slideshowMusicSelect">Select slideshow music</label>
+          <select id="slideshowMusicSelect">
+            <option value="">No background music</option>
+          </select>
+        </div>
+        <div class="admin-field">
+          <label for="slideshowInterval">Photo interval</label>
+          <select id="slideshowInterval">
+            <option value="3">Every 3 seconds</option>
+            <option value="4">Every 4 seconds</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="admin-field">
+        <label for="slideshowTransition">Slideshow transition theme</label>
+        <select id="slideshowTransition">
+          <option value="fade">1 · Soft Fade</option>
+          <option value="slide">2 · Gallery Slide</option>
+          <option value="zoom">3 · Cinematic Zoom</option>
+          <option value="blur">4 · Blur Reveal</option>
+          <option value="kenburns">5 · Ken Burns Motion</option>
+        </select>
+      </div>
+
+      <div class="slideshow-admin-preview" aria-label="Transition theme preview">
+        <span class="slideshow-preview-label">FIVE TRANSITION STYLES</span>
+        <span>Soft Fade</span><span>Slide</span><span>Zoom</span><span>Blur</span><span>Ken Burns</span>
+      </div>
+
+      <div class="admin-actions slideshow-save-row">
+        <button class="admin-submit" id="saveSlideshowSettings" type="button">Save slideshow settings</button>
+      </div>
+      <div class="admin-status" id="slideshowAdminStatus" role="status" aria-live="polite"></div>
+      <div class="admin-note">
+        <strong>How visitors use it:</strong> open any photo and press the slideshow play button. The saved transition, timing and selected music are applied automatically.
+      </div>
+    </section>
   </div>
 </div>
 
@@ -652,6 +768,7 @@ h1{font-size:clamp(40px,6vw,88px);line-height:.94;font-weight:900;letter-spacing
     <button class="viewer-nav viewer-next viewer-glass" id="nextBtn" type="button" aria-label="Next photo" title="Next"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
     <div class="modal-controls">
       <button class="mini-btn" id="infoBtn" aria-label="Show information" title="Information">i</button>
+      <button class="mini-btn slideshow-toggle" id="slideshowToggle" type="button" aria-label="Play slideshow" aria-pressed="false" title="Play slideshow">▶</button>
       <button class="mini-btn" id="closeBtn" aria-label="Close viewer" title="Close">×</button>
     </div>
     <div class="modal-info" id="modalInfo" aria-label="Photo information">
@@ -790,6 +907,7 @@ import {
   addDoc,
   updateDoc,
   deleteDoc,
+  setDoc,
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
 
@@ -810,9 +928,15 @@ const ADMIN_EMAIL = "sudipsubedi1024@gmail.com"; // login convenience; UID is th
 const CLOUDINARY_CLOUD_NAME = "wv41qjvs";
 const CLOUDINARY_UPLOAD_PRESET = "story_of_shutterbug_upload";
 const CLOUDINARY_UPLOAD_URL = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/auto/upload`;
+const CLOUDINARY_AUDIO_UPLOAD_URL = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/video/upload`;
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const MAX_VIDEO_BYTES = 100 * 1024 * 1024;
+const MAX_AUDIO_BYTES = 40 * 1024 * 1024;
 const MEDIA_COLLECTION = "media";
+const SLIDESHOW_SETTINGS_COLLECTION = "gallery_settings";
+const SLIDESHOW_SETTINGS_ID = "shutterbug_slideshow";
+const SLIDESHOW_MUSIC_COLLECTION = "slideshow_music";
+const SLIDESHOW_TRANSITIONS = new Set(["fade","slide","zoom","blur","kenburns"]);
 
 const DATA=
 [
@@ -1032,6 +1156,26 @@ const deleteConfirm = document.getElementById("deleteConfirm");
 const fitBtn = document.getElementById("fitBtn");
 const actualSizeBtn = document.getElementById("actualSizeBtn");
 const viewerThumbnails = document.getElementById("viewerThumbnails");
+const slideshowToggle = document.getElementById("slideshowToggle");
+const slideshowAudio = new Audio();
+slideshowAudio.loop = true;
+slideshowAudio.preload = "none";
+const slideshowMusicFile = document.getElementById("slideshowMusicFile");
+const uploadSlideshowMusicBtn = document.getElementById("uploadSlideshowMusic");
+const slideshowMusicSelect = document.getElementById("slideshowMusicSelect");
+const slideshowIntervalSelect = document.getElementById("slideshowInterval");
+const slideshowTransitionSelect = document.getElementById("slideshowTransition");
+const saveSlideshowSettingsBtn = document.getElementById("saveSlideshowSettings");
+const slideshowAdminStatus = document.getElementById("slideshowAdminStatus");
+let slideshowMusicItems = [];
+let preferredSlideshowMusicId = "";
+let slideshowSettings = {transition:"fade",intervalSeconds:3,musicId:"",musicUrl:"",musicTitle:""};
+let slideshowSettingsUnsubscribe = null;
+let slideshowMusicUnsubscribe = null;
+let slideshowRunning = false;
+let slideshowTimer = null;
+let slideshowPhotoIndexes = [];
+let slideshowStep = 0;
 let viewerItems = [];
 let viewerIndex = -1;
 let viewerTouchStartX = 0;
@@ -1174,7 +1318,8 @@ function getBrowserImageUrl(item,width=null){
   if(!original || (item?.resource_type!=="image" && !isImageFile(item))) return original;
   const format=String(item?.format||ext(item?.f||"")).toLowerCase().replace(/^\./,"");
   const needsJpegTranscode=["heic","heif","tif","tiff","raw","dng","cr2","cr3","nef","arw","orf","rw2","raf","srw","pef","3fr","iiq","rwl","kdc","dcr","mos","mrw","nrw","x3f","erf","mef"].includes(format);
-  const displayWidth=width || Math.min(2400,Math.max(1000,Math.ceil(Math.max(window.innerWidth,window.innerHeight)*(window.devicePixelRatio||1))));
+  const displayDpr=Math.min(1.5,window.devicePixelRatio||1);
+  const displayWidth=width || Math.min(1920,Math.max(960,Math.ceil(Math.max(window.innerWidth,window.innerHeight)*displayDpr)));
   try{
     const u=new URL(original);
     if(!u.hostname.endsWith("res.cloudinary.com")) return original;
@@ -1208,27 +1353,72 @@ function getGalleryThumbnailUrl(item){
 }
 
 const imagePreloadCache=new Map();
-function preloadImageItem(item){
-  if(!item || isVideoFile(item)) return;
+function preloadImageItem(item,priority="high"){
+  if(!item || mediaKind(item)!=="image") return Promise.resolve(null);
   const url=getBrowserImageUrl(item);
-  if(!url || imagePreloadCache.has(url)) return;
-  if(imagePreloadCache.size>=2){
+  if(!url) return Promise.resolve(null);
+
+  const existing=imagePreloadCache.get(url);
+  if(existing){
+    if(priority==="high"){
+      existing.image.fetchPriority="high";
+      imagePreloadCache.delete(url);
+      imagePreloadCache.set(url,existing);
+    }
+    return existing.promise;
+  }
+
+  const image=new Image();
+  image.decoding="async";
+  image.loading="eager";
+  image.fetchPriority=priority;
+  let settled=false;
+  let resolveLoad;
+  const promise=new Promise(resolve=>{resolveLoad=resolve;});
+  const finish=ok=>{
+    if(settled) return;
+    settled=true;
+    resolveLoad(ok?image:null);
+    if(!ok) imagePreloadCache.delete(url);
+  };
+
+  image.addEventListener("load",()=>{
+    Promise.resolve(image.decode?.()).catch(()=>{}).finally(()=>finish(image.naturalWidth>0));
+  },{once:true});
+  image.addEventListener("error",()=>finish(false),{once:true});
+  image.src=url;
+
+  const record={image,promise};
+  imagePreloadCache.set(url,record);
+  while(imagePreloadCache.size>12){
     const oldest=imagePreloadCache.keys().next().value;
+    if(oldest===url) break;
     imagePreloadCache.delete(oldest);
   }
-  const img=new Image();
-  img.decoding="async";
-  img.fetchPriority="low";
-  img.src=url;
-  imagePreloadCache.set(url,img);
+
+  if(image.complete){
+    if(image.naturalWidth){
+      Promise.resolve(image.decode?.()).catch(()=>{}).finally(()=>finish(true));
+    }else{
+      finish(false);
+    }
+  }
+  return promise;
 }
+
 function preloadAdjacentImages(index=viewerIndex){
-  // Preload only the next image, and only while the browser is idle.
-  const nextItem=viewerItems[index+1];
-  if(!nextItem || isVideoFile(nextItem)) return;
-  const run=()=>preloadImageItem(nextItem);
-  if("requestIdleCallback" in window) window.requestIdleCallback(run,{timeout:1200});
-  else window.setTimeout(run,500);
+  if(!viewerItems.length || index<0) return;
+  // Keep both directions ready, not just the next photo.
+  [index-1,index+1].forEach(target=>{
+    if(target>=0 && target<viewerItems.length) preloadImageItem(viewerItems[target],"high");
+  });
+  const warmFurther=()=>{
+    [index-2,index+2].forEach(target=>{
+      if(target>=0 && target<viewerItems.length) preloadImageItem(viewerItems[target],"low");
+    });
+  };
+  if("requestIdleCallback" in window) window.requestIdleCallback(warmFurther,{timeout:500});
+  else window.setTimeout(warmFurther,120);
 }
 
 const EMPTY_THUMBNAIL_PIXEL="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=";
@@ -1359,7 +1549,10 @@ function renderViewerThumbnails(){
     }
 
     button.addEventListener("click",()=>{
-      if(index!==viewerIndex) renderViewerItem(index,true);
+      if(index!==viewerIndex){
+        if(slideshowRunning) stopSlideshow();
+        renderViewerItem(index,true);
+      }
     });
 
     viewerThumbnails.appendChild(button);
@@ -1528,7 +1721,7 @@ function updateInfoPanel(item){
   deleteBtn.setAttribute("aria-disabled",String(!canManage));
   editBtn.style.display=canManage ? "inline-flex" : "none";
 }
-function renderViewerItem(index,animate=true){
+function renderViewerItem(index,animate=true,options={}){
   if(!viewerItems.length) return;
 
   viewerIndex=Math.max(0,Math.min(index,viewerItems.length-1));
@@ -1552,6 +1745,15 @@ function renderViewerItem(index,animate=true){
     wrapper.style.opacity=animate?"0":"1";
     wrapper.style.transform=animate?"scale(.985)":"none";
     wrapper.style.transition="opacity .18s ease,transform .18s ease";
+    if(options.slideshow && !isVid){
+      const theme=SLIDESHOW_TRANSITIONS.has(slideshowSettings.transition)?slideshowSettings.transition:"fade";
+      wrapper.classList.add("ss-transition",`ss-transition-${theme}`);
+      if(theme==="slide" && slideshowStep%2===1) wrapper.classList.add("ss-transition-reverse");
+      wrapper.style.setProperty("--slideshow-duration",`${slideshowSettings.intervalSeconds||3}s`);
+      wrapper.style.opacity="1";
+      wrapper.style.transform="none";
+      wrapper.style.transition="none";
+    }
 
     if(!path){
       const error=document.createElement("div");
@@ -1602,28 +1804,34 @@ function renderViewerItem(index,animate=true){
       stage.tabIndex=0;
       stage.setAttribute("aria-label",`${title}. Mouse wheel to zoom and drag to pan when zoomed.`);
 
-      const img=document.createElement("img");
-      img.src=path;
+      preloadImageItem(item,"high");
+      const cachedImage=imagePreloadCache.get(path)?.image;
+      const img=cachedImage || new Image();
       img.alt=title;
       img.draggable=false;
       img.decoding="async";
       img.loading="eager";
+      img.fetchPriority="high";
 
-      img.addEventListener("load",()=>{
+      let imageReadyHandled=false;
+      const handleImageReady=()=>{
+        if(imageReadyHandled || !img.naturalWidth) return;
+        imageReadyHandled=true;
         viewerStage=stage;
         viewerImage=img;
         fitCurrentImage();
         stage.classList.add("zoomable");
-        console.log("IMAGE LOADED",{src:img.currentSrc||img.src,naturalWidth:img.naturalWidth,naturalHeight:img.naturalHeight,fitScale:viewerFitScale});
-      },{once:true});
+      };
 
+      img.addEventListener("load",handleImageReady,{once:true});
       img.addEventListener("error",event=>{
         console.error("IMAGE LOAD FAILED",{src:img.currentSrc||img.src,currentSrc:img.currentSrc,naturalWidth:img.naturalWidth,naturalHeight:img.naturalHeight,item,event});
         const error=document.createElement("div");
         error.style.cssText="color:#fff;text-align:center;padding:30px;font-size:13px;max-width:520px;line-height:1.5";
         error.innerHTML="<strong>Photo unavailable</strong><br>The Cloudinary image could not be loaded. See the browser console for the exact URL.";
         stage.replaceChildren(error);
-      });
+      },{once:true});
+      if(!img.src || img.src!==path) img.src=path;
 
       stage.addEventListener("wheel",event=>{
         if(!viewerImage) return;
@@ -1724,6 +1932,7 @@ function openModal(card){
   }
 }
 function closeModal(){
+  stopSlideshow();
   const video=modalContent.querySelector("video");
   if(video) try{video.pause();}catch{}
   modal.classList.remove("open");
@@ -1746,7 +1955,13 @@ function closeModal(){
   if(viewerThumbnails) viewerThumbnails.innerHTML="";
   modalContent.innerHTML="";
 }
-function moveViewer(delta){ if(!viewerOpened||!viewerItems.length) return; const target=viewerIndex+delta; if(target<0||target>=viewerItems.length) return; renderViewerItem(target,true); }
+function moveViewer(delta){
+  if(!viewerOpened||!viewerItems.length) return;
+  if(slideshowRunning) stopSlideshow();
+  const target=viewerIndex+delta;
+  if(target<0||target>=viewerItems.length) return;
+  renderViewerItem(target,true);
+}
 function bindCards(){
   if(gallery.dataset.clickBound==="1") return;
   gallery.dataset.clickBound="1";
@@ -2539,6 +2754,264 @@ adminForm.addEventListener("submit",async event => {
   }
 });
 
+
+// ==================== SLIDESHOW SETTINGS + MUSIC LIBRARY ====================
+function normalizeSlideshowSettings(data={}){
+  const transition=SLIDESHOW_TRANSITIONS.has(data.transition)?data.transition:"fade";
+  const intervalSeconds=Number(data.intervalSeconds)===4?4:3;
+  const musicUrl=String(data.musicUrl||"").trim();
+  return {
+    transition,
+    intervalSeconds,
+    musicId:String(data.musicId||""),
+    musicUrl:musicUrl.startsWith("https://res.cloudinary.com/")?musicUrl:"",
+    musicTitle:String(data.musicTitle||"")
+  };
+}
+
+function renderSlideshowMusicOptions(){
+  if(!slideshowMusicSelect) return;
+  const selectedId=preferredSlideshowMusicId || slideshowMusicSelect.value || slideshowSettings.musicId || "";
+  slideshowMusicSelect.innerHTML=[
+    '<option value="">No background music</option>',
+    ...slideshowMusicItems.map(track=>`<option value="${esc(track.id)}">${esc(track.title||track.filename||"Untitled soundtrack")} · ${esc(String(track.format||"audio").toUpperCase())}</option>`)
+  ].join("");
+  slideshowMusicSelect.value=slideshowMusicItems.some(track=>track.id===selectedId)?selectedId:"";
+  if(slideshowMusicSelect.value) preferredSlideshowMusicId=slideshowMusicSelect.value;
+}
+
+function startSlideshowConfiguration(){
+  if(!slideshowSettingsUnsubscribe){
+    slideshowSettingsUnsubscribe=onSnapshot(
+      doc(db,SLIDESHOW_SETTINGS_COLLECTION,SLIDESHOW_SETTINGS_ID),
+      snapshot=>{
+        slideshowSettings=snapshot.exists()
+          ? normalizeSlideshowSettings(snapshot.data())
+          : {transition:"fade",intervalSeconds:3,musicId:"",musicUrl:"",musicTitle:""};
+        if(slideshowTransitionSelect) slideshowTransitionSelect.value=slideshowSettings.transition;
+        if(slideshowIntervalSelect) slideshowIntervalSelect.value=String(slideshowSettings.intervalSeconds);
+        if(!preferredSlideshowMusicId) preferredSlideshowMusicId=slideshowSettings.musicId;
+        renderSlideshowMusicOptions();
+      },
+      error=>console.warn("Slideshow settings unavailable; using defaults.",error)
+    );
+  }
+
+  if(!slideshowMusicUnsubscribe){
+    const musicQuery=query(collection(db,SLIDESHOW_MUSIC_COLLECTION),orderBy("createdAt","desc"));
+    slideshowMusicUnsubscribe=onSnapshot(
+      musicQuery,
+      snapshot=>{
+        slideshowMusicItems=snapshot.docs.map(docSnapshot=>({
+          id:docSnapshot.id,
+          ...docSnapshot.data()
+        })).filter(track=>String(track.secure_url||"").startsWith("https://res.cloudinary.com/"));
+        renderSlideshowMusicOptions();
+      },
+      error=>{
+        console.warn("Slideshow music library unavailable.",error);
+        if(slideshowAdminStatus) slideshowAdminStatus.textContent="Music library could not load. Publish the updated Firestore rules to enable it.";
+      }
+    );
+  }
+}
+
+function updateSlideshowToggle(){
+  if(!slideshowToggle) return;
+  slideshowToggle.textContent=slideshowRunning?"Ⅱ":"▶";
+  slideshowToggle.setAttribute("aria-pressed",String(slideshowRunning));
+  slideshowToggle.setAttribute("aria-label",slideshowRunning?"Pause slideshow":"Play slideshow");
+  slideshowToggle.title=slideshowRunning?"Pause slideshow":"Play slideshow";
+  slideshowToggle.classList.toggle("active",slideshowRunning);
+}
+
+function stopSlideshow(){
+  if(slideshowTimer){
+    clearInterval(slideshowTimer);
+    slideshowTimer=null;
+  }
+  slideshowRunning=false;
+  slideshowPhotoIndexes=[];
+  slideshowStep=0;
+  slideshowAudio.pause();
+  try{slideshowAudio.currentTime=0;}catch{}
+  modal?.classList.remove("slideshow-playing");
+  updateSlideshowToggle();
+}
+
+function startSlideshow(){
+  if(!viewerOpened || !viewerItems.length) return;
+  slideshowPhotoIndexes=viewerItems
+    .map((item,index)=>({item,index}))
+    .filter(entry=>mediaKind(entry.item)==="image")
+    .map(entry=>entry.index);
+
+  if(!slideshowPhotoIndexes.length){
+    console.warn("Slideshow needs at least one photo.");
+    return;
+  }
+
+  if(slideshowRunning) stopSlideshow();
+  const currentPosition=slideshowPhotoIndexes.indexOf(viewerIndex);
+  slideshowStep=currentPosition>=0?currentPosition:0;
+  if(currentPosition<0){
+    viewerIndex=slideshowPhotoIndexes[0];
+    renderViewerItem(viewerIndex,false);
+  }
+
+  slideshowRunning=true;
+  modal.classList.add("slideshow-playing");
+  updateSlideshowToggle();
+  preloadAdjacentImages(viewerIndex);
+
+  if(slideshowSettings.musicUrl){
+    if(slideshowAudio.src!==slideshowSettings.musicUrl){
+      slideshowAudio.src=slideshowSettings.musicUrl;
+      slideshowAudio.load();
+    }
+    slideshowAudio.volume=.72;
+    slideshowAudio.play().catch(error=>{
+      console.info("Slideshow is running; browser requires another tap to start audio.",error);
+    });
+  }
+
+  const delay=(slideshowSettings.intervalSeconds===4?4:3)*1000;
+  slideshowTimer=window.setInterval(()=>{
+    if(!slideshowRunning || !viewerOpened) return;
+    slideshowStep=(slideshowStep+1)%slideshowPhotoIndexes.length;
+    const nextIndex=slideshowPhotoIndexes[slideshowStep];
+    renderViewerItem(nextIndex,true,{slideshow:true});
+    preloadAdjacentImages(nextIndex);
+  },delay);
+}
+
+slideshowToggle?.addEventListener("click",()=>{
+  if(slideshowRunning) stopSlideshow();
+  else startSlideshow();
+});
+
+function uploadSlideshowAudio(file){
+  const user=auth.currentUser;
+  if(!user || !isAdminUser(user)) return Promise.reject(new Error("Verified administrator sign-in is required."));
+  return new Promise((resolve,reject)=>{
+    const form=new FormData();
+    form.append("file",file);
+    form.append("upload_preset",CLOUDINARY_UPLOAD_PRESET);
+    const xhr=new XMLHttpRequest();
+    xhr.open("POST",CLOUDINARY_AUDIO_UPLOAD_URL,true);
+    xhr.timeout=0;
+    xhr.upload.onprogress=event=>{
+      if(event.lengthComputable && slideshowAdminStatus){
+        slideshowAdminStatus.textContent=`Uploading music… ${Math.round(event.loaded/event.total*100)}%`;
+      }
+    };
+    xhr.onload=()=>{
+      let data={};
+      try{data=JSON.parse(xhr.responseText||"{}");}catch{}
+      if(xhr.status>=200&&xhr.status<300&&data.secure_url) resolve(data);
+      else reject(new Error(data?.error?.message||`Cloudinary returned HTTP ${xhr.status} for the audio upload.`));
+    };
+    xhr.onerror=()=>reject(new Error("Network error while uploading audio to Cloudinary."));
+    xhr.onabort=()=>reject(new Error("Music upload was cancelled."));
+    xhr.send(form);
+  });
+}
+
+uploadSlideshowMusicBtn?.addEventListener("click",async()=>{
+  if(!currentUser || !adminVerified || !isAdminUser(currentUser) || isAdminLocked()){
+    closeAdmin();
+    openAuth("Administrator verification is required before uploading music.");
+    return;
+  }
+  const file=slideshowMusicFile?.files?.[0];
+  if(!file){
+    if(slideshowAdminStatus) slideshowAdminStatus.textContent="Choose an audio file first.";
+    return;
+  }
+  const allowedExtensions=["mp3","m4a","aac","ogg","oga","wav","flac"];
+  const fileExtension=ext(file.name);
+  if(!(String(file.type||"").startsWith("audio/") || allowedExtensions.includes(fileExtension))){
+    if(slideshowAdminStatus) slideshowAdminStatus.textContent="Choose an MP3, M4A, AAC, OGG or WAV audio file.";
+    return;
+  }
+  if(file.size>MAX_AUDIO_BYTES){
+    if(slideshowAdminStatus) slideshowAdminStatus.textContent="Music files must be 40 MB or smaller.";
+    return;
+  }
+
+  uploadSlideshowMusicBtn.disabled=true;
+  uploadSlideshowMusicBtn.textContent="Uploading…";
+  try{
+    const result=await uploadSlideshowAudio(file);
+    const trackName=String(file.name||"Background music").replace(/\.[^.]+$/,"").slice(0,100);
+    const saved=await addDoc(collection(db,SLIDESHOW_MUSIC_COLLECTION),{
+      title:trackName,
+      filename:safeFilename(file.name),
+      public_id:result.public_id||"",
+      secure_url:result.secure_url,
+      resource_type:"video",
+      format:String(result.format||fileExtension).toLowerCase(),
+      bytes:Number(result.bytes)||file.size,
+      uploadedBy:currentUser.uid,
+      createdAt:serverTimestamp(),
+      published:true
+    });
+    preferredSlideshowMusicId=saved.id;
+    renderSlideshowMusicOptions();
+    if(slideshowMusicSelect) slideshowMusicSelect.value=saved.id;
+    if(slideshowAdminStatus) slideshowAdminStatus.textContent=`Uploaded “${trackName}”. Select it and save slideshow settings.`;
+    if(slideshowMusicFile) slideshowMusicFile.value="";
+  }catch(error){
+    console.error("Slideshow music upload failed:",error);
+    if(slideshowAdminStatus) slideshowAdminStatus.textContent=`Music upload failed: ${error?.message||"Unknown error"}`;
+  }finally{
+    uploadSlideshowMusicBtn.disabled=false;
+    uploadSlideshowMusicBtn.textContent="Upload track";
+  }
+});
+
+saveSlideshowSettingsBtn?.addEventListener("click",async()=>{
+  if(!currentUser || !adminVerified || !isAdminUser(currentUser) || isAdminLocked()){
+    closeAdmin();
+    openAuth("Administrator verification is required before saving slideshow settings.");
+    return;
+  }
+
+  const musicId=slideshowMusicSelect?.value||"";
+  const selectedTrack=musicId?slideshowMusicItems.find(track=>track.id===musicId):null;
+  if(musicId && !selectedTrack){
+    if(slideshowAdminStatus) slideshowAdminStatus.textContent="That music track is still loading. Please select it again.";
+    return;
+  }
+
+  saveSlideshowSettingsBtn.disabled=true;
+  saveSlideshowSettingsBtn.textContent="Saving…";
+  try{
+    await setDoc(doc(db,SLIDESHOW_SETTINGS_COLLECTION,SLIDESHOW_SETTINGS_ID),{
+      transition:SLIDESHOW_TRANSITIONS.has(slideshowTransitionSelect?.value)?slideshowTransitionSelect.value:"fade",
+      intervalSeconds:Number(slideshowIntervalSelect?.value)===4?4:3,
+      musicId:selectedTrack?.id||"",
+      musicUrl:selectedTrack?.secure_url||"",
+      musicTitle:selectedTrack?.title||"",
+      published:true,
+      uploadedBy:currentUser.uid,
+      updatedAt:serverTimestamp()
+    },{merge:true});
+    preferredSlideshowMusicId=selectedTrack?.id||"";
+    if(slideshowAdminStatus) slideshowAdminStatus.textContent="Slideshow settings saved. Visitors will use these settings when they press Play.";
+    if(slideshowRunning) stopSlideshow();
+  }catch(error){
+    console.error("Could not save slideshow settings:",error);
+    const message=error?.code==="permission-denied"
+      ?"Firestore denied the settings write. Publish the updated firestore.rules file in the story-of-shutterbug project."
+      :(error?.message||"Unknown Firestore error.");
+    if(slideshowAdminStatus) slideshowAdminStatus.textContent=`Could not save settings: ${message}`;
+  }finally{
+    saveSlideshowSettingsBtn.disabled=false;
+    saveSlideshowSettingsBtn.textContent="Save slideshow settings";
+  }
+});
+
 function startRemoteGallery(){
   if(remoteListenerStarted) return;
   remoteListenerStarted = true;
@@ -2737,6 +3210,7 @@ restoreGalleryCache();
 renderFilters();
 renderGallery();
 startRemoteGallery();
+startSlideshowConfiguration();
 </script>
 </body>
 </html>
