@@ -672,6 +672,74 @@
       opacity:1 !important;
     }
 
+
+    /* Archive presentation modes — Stack, playing-card grid, and animated book pages. */
+    .archive-entries-view{display:flex;flex-direction:column;gap:1rem;min-width:0}
+    .archive-view-toolbar{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;width:100%;padding:.1rem 0 .35rem}
+    .archive-view-toolbar-main{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap}
+    .archive-view-toolbar-label{font-size:.62rem;font-weight:800;letter-spacing:.22em;color:#92929a}
+    .archive-view-switcher{display:inline-flex;align-items:center;gap:.25rem;padding:.25rem;border:1px solid rgba(24,24,27,.1);border-radius:999px;background:rgba(255,255,255,.74);box-shadow:0 5px 15px rgba(15,23,42,.035)}
+    .archive-view-option{display:inline-flex;align-items:center;justify-content:center;gap:.42rem;min-height:36px;padding:.5rem .8rem;border:0;border-radius:999px;background:transparent;color:#65656d;font-size:.72rem;font-weight:700;transition:background .22s ease,color .22s ease,transform .22s ease}
+    .archive-view-option:hover{transform:translateY(-1px);color:#18181b}
+    .archive-view-option.is-active{background:#18181b;color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.12)}
+    .archive-view-option-icon{font-size:.95rem;line-height:1}
+    .archive-book-controls{display:none;align-items:center;gap:.65rem}
+    .archive-book-controls.is-visible{display:flex}
+    .archive-book-step{display:grid;place-items:center;width:34px;height:34px;border:1px solid rgba(24,24,27,.14);border-radius:50%;background:rgba(255,255,255,.86);color:#25252b;font-size:1rem;transition:transform .2s ease,background .2s ease}
+    .archive-book-step:not(:disabled):hover{transform:translateY(-2px);background:#fff}
+    .archive-book-step:disabled{opacity:.35;cursor:not-allowed}
+    .archive-book-counter{min-width:82px;text-align:center;color:#87878f;font-size:.62rem;font-weight:800;letter-spacing:.18em}
+    .archive-view-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:1.15rem}
+    .archive-view-cards>.archive-view-toolbar,.archive-view-cards>.admin-form-card{grid-column:1/-1}
+    .archive-view-cards>.archive-entry-item{min-width:0;perspective:1200px}
+    .archive-view-cards .archive-entry-card{height:100%;min-height:265px;border-radius:1.45rem;background:linear-gradient(155deg,#fff 0%,#fbfaf6 100%);box-shadow:0 14px 30px rgba(15,23,42,.075);transform:rotate(var(--card-tilt,0deg));transform-style:preserve-3d;transition:transform .36s cubic-bezier(.2,.75,.2,1),box-shadow .36s ease,border-color .25s ease}
+    .archive-view-cards>.archive-entry-item:nth-of-type(3n+1) .archive-entry-card{--card-tilt:-.7deg}
+    .archive-view-cards>.archive-entry-item:nth-of-type(3n) .archive-entry-card{--card-tilt:.65deg}
+    .archive-view-cards>.archive-entry-item:hover .archive-entry-card{transform:translateY(-7px) rotate(0deg) scale(1.012);box-shadow:0 22px 42px rgba(15,23,42,.13)}
+    .archive-view-cards .archive-entry-preview{display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;gap:1.1rem;min-height:265px;padding:1.25rem}
+    .archive-view-cards .archive-entry-main-button{display:flex;flex:1;flex-direction:column;align-items:flex-start;justify-content:flex-start}
+    .archive-view-cards .archive-entry-label{margin-bottom:.75rem}
+    .archive-view-cards .archive-entry-title{font-size:1.2rem}
+    .archive-view-cards .archive-preview-copy{margin-top:.8rem;line-height:1.75}
+    .archive-view-cards .archive-entry-actions{justify-content:flex-start;padding-top:.8rem;border-top:1px solid rgba(24,24,27,.09)}
+    .archive-view-cards .archive-expanded-panel{transform-origin:top center;animation:archiveCardReveal .42s cubic-bezier(.2,.8,.2,1) both}
+    @keyframes archiveCardReveal{from{opacity:0;transform:perspective(900px) rotateX(-9deg) translateY(-10px)}to{opacity:1;transform:perspective(900px) rotateX(0) translateY(0)}}
+    .archive-view-book{display:flex;flex-direction:column;align-items:center;gap:1rem}
+    .archive-view-book>.archive-view-toolbar{align-self:stretch}
+    .archive-view-book>.archive-entry-item{display:none;width:min(100%,960px);perspective:1600px}
+    .archive-view-book>.archive-entry-item.is-book-active{display:block;animation:archiveBookPageTurn .58s cubic-bezier(.2,.75,.2,1) both;transform-origin:left center}
+    @keyframes archiveBookPageTurn{0%{opacity:.15;transform:perspective(1500px) rotateY(-12deg) translateX(18px)}100%{opacity:1;transform:perspective(1500px) rotateY(0) translateX(0)}}
+    .archive-view-book .archive-entry-card{position:relative;min-height:430px;border-radius:.5rem 1.3rem 1.3rem .5rem;border:1px solid #ded5c4;border-left:9px solid #c9bda7;background:linear-gradient(90deg,#e9dfcd 0%,#fffdf7 3%,#fffdf7 94%,#f0e7d7 100%);box-shadow:0 22px 56px rgba(56,43,25,.13);color:#29251f}
+    .archive-view-book .archive-entry-preview{padding:1.65rem 2rem 1.1rem;align-items:start}
+    .archive-view-book .archive-expanded-panel{padding:1.2rem 2rem 2.2rem;border-top:1px solid rgba(116,95,63,.16)}
+    .archive-view-book .archive-expanded-layout{grid-template-columns:minmax(0,1.2fr) minmax(220px,.8fr);gap:1.6rem}
+    .archive-view-book .archive-entry-title,.archive-view-book .archive-expanded-title{font-family:Georgia,'Times New Roman',serif;letter-spacing:-.025em;color:#29251f}
+    .archive-view-book .archive-entry-label,.archive-view-book .archive-expanded-meta{color:#897b65}
+    .archive-view-book .archive-preview-copy,.archive-view-book .archive-expanded-copy{color:#4f493f}
+    .archive-book-page-number{position:absolute;right:1.5rem;bottom:.75rem;z-index:2;color:#958873;font-size:.6rem;font-weight:800;letter-spacing:.2em}
+    html[data-theme="dark"] .archive-view-switcher{background:#202127;border-color:#3a3d48}
+    html[data-theme="dark"] .archive-view-option{color:#c1c2ca}
+    html[data-theme="dark"] .archive-view-option:hover{color:#fff}
+    html[data-theme="dark"] .archive-view-option.is-active{background:#f4f4f5;color:#18181b}
+    html[data-theme="dark"] .archive-book-step{background:#252630;border-color:#3a3d48;color:#f4f4f5}
+    html[data-theme="dark"] .archive-book-counter{color:#b9bdc7}
+    html[data-theme="dark"] .archive-view-cards .archive-entry-card{background:linear-gradient(155deg,#252630 0%,#1d1e24 100%);border-color:#3b3e49;box-shadow:0 16px 36px rgba(0,0,0,.24)}
+    html[data-theme="dark"] .archive-view-cards .archive-entry-actions{border-color:#3a3d48}
+    html[data-theme="dark"] .archive-view-book .archive-entry-card{border-color:#3b3e49;border-left-color:#5b554a;background:linear-gradient(90deg,#292a30 0%,#22232a 4%,#22232a 94%,#191a20 100%);box-shadow:0 22px 56px rgba(0,0,0,.32);color:#f4f4f5}
+    html[data-theme="dark"] .archive-view-book .archive-entry-title,
+    html[data-theme="dark"] .archive-view-book .archive-expanded-title{color:#f4f4f5}
+    html[data-theme="dark"] .archive-view-book .archive-entry-label,
+    html[data-theme="dark"] .archive-view-book .archive-expanded-meta{color:#c0b49e}
+    html[data-theme="dark"] .archive-view-book .archive-preview-copy,
+    html[data-theme="dark"] .archive-view-book .archive-expanded-copy{color:#dad8d1}
+    @media(max-width:900px){.archive-view-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.archive-view-cards .archive-expanded-layout{grid-template-columns:1fr}}
+    @media(max-width:620px){.archive-view-toolbar{align-items:flex-start;flex-direction:column}.archive-view-cards{grid-template-columns:1fr}.archive-view-book .archive-entry-card{min-height:0}.archive-view-book .archive-entry-preview{padding:1.1rem 1.1rem .9rem}.archive-view-book .archive-expanded-panel{padding:1rem 1.1rem 2rem}.archive-view-book .archive-expanded-layout{grid-template-columns:1fr}.archive-book-controls{align-self:flex-end}}
+    .dark .archive-view-switcher{background:#202127;border-color:#3a3d48}
+    .dark .archive-view-option{color:#c1c2ca}
+    .dark .archive-view-option.is-active{background:#f4f4f5;color:#18181b}
+    .dark .archive-book-step{background:#252630;border-color:#3a3d48;color:#f4f4f5}
+    .dark .archive-view-cards .archive-entry-card{background:linear-gradient(155deg,#252630 0%,#1d1e24 100%)}
+
   </style>
 </head>
 <body class="bg-[#faf9f5] text-zinc-900 transition-colors duration-200 dark:bg-[#18191e] dark:text-zinc-300">
@@ -768,7 +836,7 @@
         </div>
       </div>
       <p id="folderIntro" class="max-w-3xl text-sm leading-7 text-zinc-600 dark:text-zinc-300">A quiet personal archive of moments, places, songs, food, and the memories that shaped a life.</p>
-      <div id="entries" class="relative mt-7 space-y-4"></div>
+      <div id="entries" class="relative mt-7 archive-entries-view archive-view-stack"></div>
     </section>
   </main>
 
@@ -806,19 +874,21 @@
     <div class="w-full max-w-md rounded-[2rem] border border-zinc-200 bg-white p-6 shadow-2xl dark:border-zinc-700 dark:bg-zinc-950">
       <div class="text-xs uppercase tracking-[0.34em] text-zinc-500 dark:text-zinc-400">editor</div>
       <h3 class="mt-2 text-2xl font-semibold text-zinc-950 dark:text-zinc-50">Editor sign-in</h3>
-      <p class="mt-2 text-sm text-zinc-600 dark:text-zinc-300">Sign in with the designated Firebase administrator email and password.</p>
-      <input id="adminEmailInput" name="username" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Admin email" class="mt-5 w-full rounded-2xl border border-zinc-200 bg-white px-4 py-3 text-sm outline-none transition placeholder:text-zinc-400 focus:border-zinc-400 focus:ring-4 focus:ring-zinc-200/60 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50 dark:focus:border-zinc-500 dark:focus:ring-zinc-800/60" />
-      <div class="password-input-wrap mt-3">
-        <input id="adminPasswordInput" name="password" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" placeholder="Password" class="w-full rounded-2xl border border-zinc-200 bg-white px-4 py-3 pr-12 text-sm outline-none transition placeholder:text-zinc-400 focus:border-zinc-400 focus:ring-4 focus:ring-zinc-200/60 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50 dark:focus:border-zinc-500 dark:focus:ring-zinc-800/60" />
-        <button id="adminPasswordToggle" class="password-visibility-toggle" type="button" aria-label="Show password" aria-pressed="false" title="Show password">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"></path><circle cx="12" cy="12" r="2.7"></circle></svg>
-        </button>
-      </div>
-      <div id="adminAuthMsg" class="mt-3 min-h-4 text-xs text-red-600 dark:text-red-400" aria-live="polite"></div>
-      <div class="mt-5 flex justify-end gap-2">
-        <button id="cancelAdminBtn" class="rounded-full border border-zinc-200 bg-white px-4 py-2 text-sm font-medium text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100">Cancel sign-in</button>
-        <button id="unlockAdminBtn" class="rounded-full bg-zinc-900 px-4 py-2 text-sm font-medium text-white dark:bg-zinc-100 dark:text-zinc-900">Sign in</button>
-      </div>
+      <p class="mt-2 text-sm text-zinc-600 dark:text-zinc-300">Sign in with the designated Firebase administrator email and password. Your browser can remember this login after a successful sign-in.</p>
+      <form id="adminLoginForm" class="mt-5" autocomplete="on">
+        <input id="adminEmailInput" name="username" type="email" value="sudipsubedi1024@gmail.com" autocomplete="username" autocapitalize="none" spellcheck="false" required placeholder="Admin email" class="w-full rounded-2xl border border-zinc-200 bg-white px-4 py-3 text-sm outline-none transition placeholder:text-zinc-400 focus:border-zinc-400 focus:ring-4 focus:ring-zinc-200/60 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50 dark:focus:border-zinc-500 dark:focus:ring-zinc-800/60" />
+        <div class="password-input-wrap mt-3">
+          <input id="adminPasswordInput" name="password" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" required placeholder="Password" class="w-full rounded-2xl border border-zinc-200 bg-white px-4 py-3 pr-12 text-sm outline-none transition placeholder:text-zinc-400 focus:border-zinc-400 focus:ring-4 focus:ring-zinc-200/60 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50 dark:focus:border-zinc-500 dark:focus:ring-zinc-800/60" />
+          <button id="adminPasswordToggle" class="password-visibility-toggle" type="button" aria-label="Show password" aria-pressed="false" title="Show password">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"></path><circle cx="12" cy="12" r="2.7"></circle></svg>
+          </button>
+        </div>
+        <div id="adminAuthMsg" class="mt-3 min-h-4 text-xs text-red-600 dark:text-red-400" aria-live="polite"></div>
+        <div class="mt-5 flex justify-end gap-2">
+          <button id="cancelAdminBtn" type="button" class="rounded-full border border-zinc-200 bg-white px-4 py-2 text-sm font-medium text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100">Cancel sign-in</button>
+          <button id="unlockAdminBtn" type="submit" class="rounded-full bg-zinc-900 px-4 py-2 text-sm font-medium text-white dark:bg-zinc-100 dark:text-zinc-900">Sign in</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -929,6 +999,9 @@
     let activeSection = routeSectionFromHash();
     let dark = localStorage.getItem('life-of-1-earthians-theme') === 'dark' || (!localStorage.getItem('life-of-1-earthians-theme') && window.matchMedia('(prefers-color-scheme: dark)').matches);
     let carouselIndex = Math.max(0, order.indexOf(activeSection) - 2);
+    const ARCHIVE_VIEW_SECTIONS = new Set(['experiences','stories','memories']);
+    const ARCHIVE_VIEW_STORAGE_PREFIX = 'life-earthian-view-mode-v1';
+    const ARCHIVE_BOOK_PAGE_PREFIX = 'life-earthian-book-page-v1';
 
     const html = document.documentElement;
     const entriesEl = document.getElementById('entries');
@@ -945,6 +1018,7 @@
     const adminToggle = document.getElementById('adminToggle');
     const adminLockToggle = document.getElementById('adminLockToggle');
     const adminModal = document.getElementById('adminModal');
+    const adminLoginForm = document.getElementById('adminLoginForm');
     const adminPasswordInput = document.getElementById('adminPasswordInput');
     const adminPasswordToggle = document.getElementById('adminPasswordToggle');
     const cancelAdminBtn = document.getElementById('cancelAdminBtn');
@@ -2090,21 +2164,57 @@
       if (phoneRow) phoneRow.classList.toggle('hidden', !profileConfig.phone);
     }
 
+    async function fillSavedBrowserLogin() {
+      if (!navigator.credentials || typeof navigator.credentials.get !== 'function') return;
+      try {
+        const saved = await navigator.credentials.get({ password:true, mediation:'optional' });
+        if (saved?.type === 'password' && saved.id?.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
+          if (adminEmailInput) adminEmailInput.value = saved.id;
+          if (adminPasswordInput && saved.password) adminPasswordInput.value = saved.password;
+        }
+      } catch (error) {
+        // Browser password-manager APIs are optional; normal HTML autofill remains enabled.
+        console.debug('Saved browser login was not available:', error);
+      }
+    }
+
+    async function saveBrowserLoginCredential() {
+      if (!adminLoginForm || !navigator.credentials || typeof navigator.credentials.store !== 'function' || typeof window.PasswordCredential !== 'function') return;
+      try {
+        const credential = new PasswordCredential(adminLoginForm);
+        await navigator.credentials.store(credential);
+      } catch (error) {
+        // The browser may save credentials itself from the submitted login form.
+        console.debug('Browser credential save prompt is unavailable:', error);
+      }
+    }
+
     function openAdminModal() {
       if (unlockAdminBtn?.disabled) return;
       adminModal.classList.remove('hidden'); adminModal.classList.add('flex');
       appState.admin.modalOpen = true;
       if (adminEmailInput) {
-        adminEmailInput.value = ADMIN_EMAIL;
+        if (!adminEmailInput.value) adminEmailInput.value = ADMIN_EMAIL;
         adminEmailInput.readOnly = false;
       }
-      if (adminPasswordInput) { adminPasswordInput.value = ''; adminPasswordInput.type = 'password'; adminPasswordInput.placeholder = 'Password'; }
-      if (adminPasswordToggle) { adminPasswordToggle.setAttribute('aria-pressed','false'); adminPasswordToggle.setAttribute('aria-label','Show password'); adminPasswordToggle.title = 'Show password'; adminPasswordToggle.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"></path><circle cx="12" cy="12" r="2.7"></circle></svg>'; }
+      if (adminPasswordInput) {
+        adminPasswordInput.type = 'password';
+        adminPasswordInput.placeholder = 'Password';
+      }
+      if (adminPasswordToggle) {
+        adminPasswordToggle.setAttribute('aria-pressed','false');
+        adminPasswordToggle.setAttribute('aria-label','Show password');
+        adminPasswordToggle.title = 'Show password';
+        adminPasswordToggle.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"></path><circle cx="12" cy="12" r="2.7"></circle></svg>';
+      }
       if (adminAuthMsg) adminAuthMsg.textContent = '';
       if (window.location.hash !== '#/admin') {
         history.replaceState(null, '', `${window.location.pathname}${window.location.search}#/admin`);
       }
-      setTimeout(() => (adminEmailInput || adminPasswordInput)?.focus(), 30);
+      setTimeout(() => {
+        void fillSavedBrowserLogin();
+        (adminPasswordInput || adminEmailInput)?.focus();
+      }, 80);
     }
     function closeAdminModal() {
       adminModal.classList.add('hidden'); adminModal.classList.remove('flex');
@@ -2991,6 +3101,66 @@
       });
     }
 
+    function getArchiveViewMode(sectionId) {
+      if (!ARCHIVE_VIEW_SECTIONS.has(sectionId)) return 'stack';
+      const saved = localStorage.getItem(ARCHIVE_VIEW_STORAGE_PREFIX + ':' + sectionId);
+      return ['stack','cards','book'].includes(saved) ? saved : 'stack';
+    }
+
+    function setArchiveViewMode(sectionId, mode) {
+      if (!ARCHIVE_VIEW_SECTIONS.has(sectionId) || !['stack','cards','book'].includes(mode)) return;
+      localStorage.setItem(ARCHIVE_VIEW_STORAGE_PREFIX + ':' + sectionId, mode);
+    }
+
+    function getArchiveBookPage(sectionId, total) {
+      if (!total) return 0;
+      const saved = Number(localStorage.getItem(ARCHIVE_BOOK_PAGE_PREFIX + ':' + sectionId));
+      return Number.isFinite(saved) ? Math.min(Math.max(0, Math.floor(saved)), total - 1) : 0;
+    }
+
+    function setArchiveBookPage(sectionId, page) {
+      const total = sections[sectionId]?.entries?.length || 0;
+      const next = Math.min(Math.max(0, Math.floor(Number(page) || 0)), Math.max(0, total - 1));
+      localStorage.setItem(ARCHIVE_BOOK_PAGE_PREFIX + ':' + sectionId, String(next));
+    }
+
+    function renderArchiveViewToolbar(sectionId, mode, total, page) {
+      const options = [
+        { id:'stack', label:'Stack', icon:'☷', description:'A simple reading list' },
+        { id:'cards', label:'Cards', icon:'▤', description:'A playful card collection' },
+        { id:'book', label:'Book', icon:'▣', description:'Turn one page at a time' }
+      ];
+      const toolbar = document.createElement('div');
+      toolbar.className = 'archive-view-toolbar';
+      toolbar.innerHTML = `
+        <div class="archive-view-toolbar-main">
+          <span class="archive-view-toolbar-label">VIEW</span>
+          <div class="archive-view-switcher" role="group" aria-label="Choose archive view">
+            ${options.map(option => `<button type="button" class="archive-view-option ${mode===option.id?'is-active':''}" data-archive-view="${option.id}" aria-pressed="${mode===option.id}" title="${option.description}"><span class="archive-view-option-icon" aria-hidden="true">${option.icon}</span><span>${option.label}</span></button>`).join('')}
+          </div>
+        </div>
+        <div class="archive-book-controls ${mode==='book'?'is-visible':''}" aria-label="Book pages">
+          <button type="button" class="archive-book-step" data-book-step="-1" ${page<=0?'disabled':''} aria-label="Previous page">←</button>
+          <span class="archive-book-counter">PAGE ${total ? page+1 : 0} / ${total}</span>
+          <button type="button" class="archive-book-step" data-book-step="1" ${page>=total-1?'disabled':''} aria-label="Next page">→</button>
+        </div>`;
+      toolbar.querySelectorAll('[data-archive-view]').forEach(button => {
+        button.addEventListener('click', () => {
+          const nextMode = button.dataset.archiveView;
+          setArchiveViewMode(sectionId, nextMode);
+          renderSection(sectionId);
+        });
+      });
+      toolbar.querySelectorAll('[data-book-step]').forEach(button => {
+        button.addEventListener('click', () => {
+          const nextPage = page + Number(button.dataset.bookStep);
+          setArchiveBookPage(sectionId, nextPage);
+          renderSection(sectionId);
+        });
+      });
+      return toolbar;
+    }
+
     function renderSection(id) {
       if (entriesEl.querySelector('[data-uploading="true"]')) {
         showToast('Please wait for the photo upload and save to finish.', 5000);
@@ -3002,41 +3172,56 @@
       localStorage.setItem(currentPageKey, sectionId);
       syncSectionRoute(sectionId);
       const sec = sections[sectionId];
+      const supportsViews = ARCHIVE_VIEW_SECTIONS.has(sectionId);
+      const viewMode = getArchiveViewMode(sectionId);
+      const bookPage = viewMode === 'book' ? getArchiveBookPage(sectionId, sec.entries.length) : 0;
+      entriesEl.classList.remove('archive-view-stack','archive-view-cards','archive-view-book');
+      entriesEl.classList.add('archive-entries-view', 'archive-view-' + viewMode);
       if (folderLabel) folderLabel.textContent = sec.title.toUpperCase();
       folderShort.textContent = sec.short;
       folderIntro.textContent = sec.intro;
       renderFolderCarousel();
-      setActiveFolder(id);
+      setActiveFolder(sectionId);
       entriesEl.innerHTML = '';
-      if (id === 'movies') {
-        entriesEl.appendChild(renderMovieGenreFilters());
-      }
-      const adminComposer = renderAdminComposer(id);
-      if (adminComposer) entriesEl.appendChild(adminComposer);
-      if (id === 'timeline') { renderTimelineSection(); return; }
 
-      if (id === 'movies') {
+      if (supportsViews) entriesEl.appendChild(renderArchiveViewToolbar(sectionId, viewMode, sec.entries.length, bookPage));
+      if (sectionId === 'movies') entriesEl.appendChild(renderMovieGenreFilters());
+
+      const adminComposer = renderAdminComposer(sectionId);
+      if (adminComposer) entriesEl.appendChild(adminComposer);
+      if (sectionId === 'timeline') { renderTimelineSection(); return; }
+
+      if (sectionId === 'movies') {
         entriesEl.appendChild(renderMovieCatalog());
         bindMovieCatalog();
         return;
       }
 
-      if (id === 'songs') {
+      if (sectionId === 'songs') {
         entriesEl.appendChild(document.createRange().createContextualFragment(renderSpotifyLibrary()));
         bindSpotifyLibrary();
         return;
       }
 
-      sec.entries.forEach((entry) => {
-        const idx = sec.entries.indexOf(entry);
+      sec.entries.forEach((entry, idx) => {
         const article = document.createElement('article');
-        article.id = `entry-${id}-${idx}`;
-        article.className = 'relative fade-enter';
-        article.innerHTML = renderArchivePreviewCard(id, entry, idx);
+        article.id = `entry-${sectionId}-${idx}`;
+        article.className = 'relative fade-enter archive-entry-item';
+        article.dataset.page = String(idx + 1);
+        if (viewMode === 'book') article.classList.toggle('is-book-active', idx === bookPage);
+        article.innerHTML = renderArchivePreviewCard(sectionId, entry, idx);
+        if (viewMode === 'book' && idx === bookPage) {
+          const card = article.querySelector('.archive-entry-card');
+          card?.classList.add('is-expanded');
+          card?.querySelector('[data-expand-entry="true"]')?.setAttribute('aria-expanded','true');
+          const readButton = card?.querySelector('.read-entry-btn');
+          if (readButton) readButton.textContent = 'Close book';
+          card?.insertAdjacentHTML('afterbegin', `<div class="archive-book-page-number">PAGE ${idx+1} / ${sec.entries.length}</div>`);
+        }
         entriesEl.appendChild(article);
       });
 
-      bindArchiveInteractions(id);
+      bindArchiveInteractions(sectionId);
     }
 
     function bindArchiveInteractions(sectionId) {
@@ -3194,7 +3379,9 @@
         showToast('Could not lock admin');
       }
     });
-    unlockAdminBtn.addEventListener('click', async () => {
+    adminLoginForm?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (!adminLoginForm.reportValidity()) return;
       const email = String(adminEmailInput?.value || '').trim();
       const password = String(adminPasswordInput?.value || '');
       if (!email || !password) {
@@ -3205,6 +3392,7 @@
       if (adminAuthMsg) adminAuthMsg.textContent = 'Verifying administrator UID…';
       try {
         await adminSession.signIn(email, password);
+        await saveBrowserLoginCredential();
         closeAdminModal();
       } catch (error) {
         console.error('Firebase UID admin sign-in failed:', error);
