@@ -227,7 +227,9 @@ function scrollActive() {
         const sectionHeight = current.offsetHeight
         const sectionTop = current.offsetTop - 50
         const sectionId = current.getAttribute('id')
-        const link = document.querySelector('.nav__menu a[href*=' + sectionId + ']')
+        const selectedWorkTab = document.querySelector('.work-switcher__link.is-active');
+        const activeSectionId = sectionId === 'research' && selectedWorkTab ? selectedWorkTab.dataset.workTab : sectionId;
+        const link = document.querySelector('.nav__menu a[href="#' + activeSectionId + '"]')
         if (!link) return
         if (scrollY > sectionTop && scrollY <= sectionTop + sectionHeight) {
             link.classList.add('active-link')
@@ -391,3 +393,82 @@ cards.forEach(card => {
 
     form.querySelectorAll('.contact__input, .contact__textarea').forEach(i => i.addEventListener('blur', () => validateField(i)))
 })()
+
+/* ==================== ONE-PAGE RESEARCH / PROJECTS SWITCHER ==================== */
+(function() {
+    const deck = document.querySelector('.work-panels')
+    const tabs = Array.from(document.querySelectorAll('[data-work-tab]'))
+    const panels = Array.from(document.querySelectorAll('[data-work-panel]'))
+    const workSection = document.getElementById('research')
+
+    if (!deck || !tabs.length || !panels.length || !workSection) return
+
+    const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+    function activateWorkPanel(name, moveFocus = false) {
+        if (name !== 'research' && name !== 'projects') return
+
+        deck.dataset.activePanel = name
+
+        tabs.forEach(tab => {
+            const active = tab.dataset.workTab === name
+            tab.classList.toggle('is-active', active)
+            tab.setAttribute('aria-selected', String(active))
+            tab.setAttribute('tabindex', active ? '0' : '-1')
+        })
+
+        panels.forEach(panel => {
+            const active = panel.dataset.workPanel === name
+            panel.classList.toggle('is-active', active)
+            panel.setAttribute('aria-hidden', String(!active))
+            if (active) panel.removeAttribute('inert')
+            else panel.setAttribute('inert', '')
+        })
+
+        document.querySelectorAll('.nav__link[href="#research"], .nav__link[href="#projects"]').forEach(link => {
+            link.classList.toggle('active-link', link.getAttribute('href') === '#' + name)
+        })
+
+        if (moveFocus) {
+            const activeTab = tabs.find(tab => tab.dataset.workTab === name)
+            if (activeTab) activeTab.focus()
+        }
+    }
+
+    tabs.forEach((tab, index) => {
+        tab.addEventListener('click', () => activateWorkPanel(tab.dataset.workTab))
+
+        tab.addEventListener('keydown', event => {
+            let nextIndex = index
+            if (event.key === 'ArrowRight' || event.key === 'ArrowDown') nextIndex = (index + 1) % tabs.length
+            else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') nextIndex = (index - 1 + tabs.length) % tabs.length
+            else if (event.key === 'Home') nextIndex = 0
+            else if (event.key === 'End') nextIndex = tabs.length - 1
+            else return
+
+            event.preventDefault()
+            activateWorkPanel(tabs[nextIndex].dataset.workTab, true)
+        })
+    })
+
+    // Top navigation and footer links select the requested panel but scroll to the
+    // shared section, keeping both views on the same page.
+    document.querySelectorAll('a[href="#research"], a[href="#projects"]').forEach(link => {
+        link.addEventListener('click', event => {
+            event.preventDefault()
+            const name = link.getAttribute('href') === '#projects' ? 'projects' : 'research'
+            activateWorkPanel(name)
+            workSection.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' })
+        })
+    })
+
+    const initialPanel = window.location.hash === '#projects' ? 'projects' : 'research'
+    activateWorkPanel(initialPanel)
+
+    if (initialPanel === 'projects' && window.location.hash === '#projects') {
+        window.requestAnimationFrame(() => {
+            workSection.scrollIntoView({ behavior: 'auto', block: 'start' })
+        })
+    }
+})()
+
