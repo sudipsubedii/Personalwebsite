@@ -586,6 +586,7 @@ h1{font-size:clamp(40px,6vw,88px);line-height:.94;font-weight:900;letter-spacing
 
 </style>
 </head>
+<!-- FULLSCREEN EXIT RESTORATION v20261226.3 -->
 <body>
 
 
@@ -1261,6 +1262,11 @@ let viewerTouchStartY = 0;
 let viewerOpened = false;
 let viewerReturnScrollY = 0;
 let viewerPageLockSnapshot = null;
+let viewerReturnAnchor = null;
+let viewerReturnAnchorTop = null;
+let viewerReturnAnchorKey = "";
+let viewerClosePromise = null;
+let slideshowOwnsFullscreen = false;
 let viewerZoom = 1;
 let viewerFitScale = 1;
 let viewerPanX = 0;
@@ -1984,10 +1990,9 @@ function renderViewerItem(index,animate=true,options={}){
   }
 }
 
-function lockViewerPage(){
+function lockViewerPage(anchor=null){
   if(viewerPageLockSnapshot) return;
 
-  // Save the current document position BEFORE the fixed viewer is displayed.
   viewerReturnScrollY=Math.max(
     0,
     window.scrollY ||
@@ -1997,31 +2002,51 @@ function lockViewerPage(){
     0
   );
 
+  viewerReturnAnchor=anchor?.classList?.contains("card")?anchor:null;
+  viewerReturnAnchorTop=viewerReturnAnchor
+    ? viewerReturnAnchor.getBoundingClientRect().top
+    : null;
+  viewerReturnAnchorKey=String(viewerReturnAnchor?.dataset?.viewerKey||"");
+
   viewerPageLockSnapshot={
     scrollBehavior:document.documentElement.style.scrollBehavior
   };
-
-  // The photo viewer is already position:fixed and covers the viewport.
-  // Do not fix the body or change its overflow: those changes can make
-  // Chromium restore the page at scrollY=0 when fullscreen is exited.
 }
 
 function restoreViewerPage(){
   if(!viewerPageLockSnapshot) return;
 
   const savedBehavior=viewerPageLockSnapshot.scrollBehavior;
-  const returnY=viewerReturnScrollY;
+  const baseY=viewerReturnScrollY;
+  const anchor=viewerReturnAnchor;
+  const anchorTop=viewerReturnAnchorTop;
+  const anchorKey=viewerReturnAnchorKey;
   viewerPageLockSnapshot=null;
+  viewerReturnAnchor=null;
+  viewerReturnAnchorTop=null;
+  viewerReturnAnchorKey="";
 
-  // Restore after the modal has been removed from layout. Repeat on the next
-  // frames because fullscreenchange and keydown(Escape) can fire in different
-  // orders across browsers.
   document.documentElement.style.scrollBehavior="auto";
 
   const restorePosition=()=>{
-    window.scrollTo(0,returnY);
-    document.documentElement.scrollTop=returnY;
-    document.body.scrollTop=returnY;
+    let targetY=baseY;
+    let target=anchor?.isConnected?anchor:null;
+
+    // The live Firestore gallery can repaint while the viewer is open. If the
+    // original card was replaced, find its regenerated card by stable viewer key.
+    if(!target && anchorKey && gallery){
+      target=Array.from(gallery.querySelectorAll(".card"))
+        .find(card=>String(card.dataset.viewerKey||"")===anchorKey)||null;
+    }
+
+    if(target && Number.isFinite(anchorTop)){
+      const movement=target.getBoundingClientRect().top-anchorTop;
+      targetY=Math.max(0,baseY+movement);
+    }
+
+    window.scrollTo(0,targetY);
+    document.documentElement.scrollTop=targetY;
+    document.body.scrollTop=targetY;
   };
 
   restorePosition();
@@ -2029,10 +2054,12 @@ function restoreViewerPage(){
     restorePosition();
     requestAnimationFrame(()=>{
       restorePosition();
+      [80,250,600,1000].forEach(delay=>{
+        window.setTimeout(restorePosition,delay);
+      });
       window.setTimeout(()=>{
-        restorePosition();
         document.documentElement.style.scrollBehavior=savedBehavior;
-      },80);
+      },1050);
     });
   });
 }
@@ -2050,7 +2077,7 @@ function openModal(card){
     }
     if(index<0) index=0;
 
-    lockViewerPage();
+    lockViewerPage(card);
     viewerItems=items;
     viewerIndex=index;
     viewerOpened=true;
@@ -2066,28 +2093,53 @@ function openModal(card){
   }
 }
 function closeModal(){
-  stopSlideshow();
-  const video=modalContent.querySelector("video");
-  if(video) try{video.pause();}catch{}
-  modal.classList.remove("open");
-  modal.setAttribute("aria-hidden","true");
-  modalInfo.classList.remove("show");
-  infoBtn.classList.remove("active");
-  setViewerBackground("");
-  deleteDialog.classList.remove("open");
-  deleteDialog.setAttribute("aria-hidden","true");
-  restoreViewerPage();
-  viewerOpened=false;
-  viewerItems=[];
-  viewerIndex=-1;
-  viewerImage=null;
-  viewerStage=null;
-  viewerPanX=0;
-  viewerPanY=0;
-  viewerZoom=1;
-  viewerFitScale=1;
-  if(viewerThumbnails) viewerThumbnails.innerHTML="";
-  modalContent.innerHTML="";
+  if(viewerClosePromise) return viewerClosePromise;
+
+  viewerClosePromise=(async()=>{
+    // Never hide/remove the fullscreen element while the browser still owns it.
+    // Exit fullscreen first, let fullscreenchange finish, then tear down the viewer.
+    if(document.fullscreenElement===modal && document.exitFullscreen){
+      slideshowOwnsFullscreen=false;
+      try{
+        await document.exitFullscreen();
+      }catch(error){
+        console.warn("Could not exit fullscreen before closing the viewer.",error);
+      }
+    }
+
+    stopSlideshow();
+    slideshowOwnsFullscreen=false;
+
+    const video=modalContent.querySelector("video");
+    if(video) try{video.pause();}catch{}
+
+    modal.classList.remove("open");
+    modal.setAttribute("aria-hidden","true");
+    modalInfo.classList.remove("show");
+    infoBtn.classList.remove("active");
+    setViewerBackground("");
+    deleteDialog.classList.remove("open");
+    deleteDialog.setAttribute("aria-hidden","true");
+
+    viewerOpened=false;
+    viewerItems=[];
+    viewerIndex=-1;
+    viewerImage=null;
+    viewerStage=null;
+    viewerPanX=0;
+    viewerPanY=0;
+    viewerZoom=1;
+    viewerFitScale=1;
+    if(viewerThumbnails) viewerThumbnails.innerHTML="";
+    modalContent.innerHTML="";
+
+    // Restore only after the modal has been removed and fullscreen has ended.
+    restoreViewerPage();
+  })().finally(()=>{
+    viewerClosePromise=null;
+  });
+
+  return viewerClosePromise;
 }
 function moveViewer(delta){
   if(!viewerOpened||!viewerItems.length) return;
@@ -2116,14 +2168,37 @@ function bindCards(){
   });
 }
 prevBtn.addEventListener("click",()=>moveViewer(-1)); nextBtn.addEventListener("click",()=>moveViewer(1));
-fullscreenBtn.addEventListener("click",async()=>{try{if(!document.fullscreenElement) await modal.requestFullscreen?.(); else await document.exitFullscreen?.();}catch{}});
+fullscreenBtn.addEventListener("click",async()=>{
+  try{
+    if(!document.fullscreenElement){
+      slideshowOwnsFullscreen=slideshowRunning;
+      await modal.requestFullscreen?.();
+    }else{
+      slideshowOwnsFullscreen=false;
+      await document.exitFullscreen?.();
+    }
+  }catch(error){
+    slideshowOwnsFullscreen=false;
+    console.warn("Fullscreen toggle failed.",error);
+  }
+});
+
 document.addEventListener("fullscreenchange",()=>{
   if(document.fullscreenElement===modal){
     requestAnimationFrame(()=>fitCurrentImage());
     return;
   }
 
-  // Refit the viewer when the browser returns from fullscreen to the page viewport.
+  // If fullscreen was started for the slideshow, Escape means "finish slideshow".
+  // Close only after the browser has completed its fullscreen exit transition.
+  if(slideshowOwnsFullscreen && viewerOpened && modal.classList.contains("open")){
+    slideshowOwnsFullscreen=false;
+    window.setTimeout(()=>{
+      if(viewerOpened && !document.fullscreenElement) closeModal();
+    },0);
+    return;
+  }
+
   if(viewerOpened && modal.classList.contains("open")){
     requestAnimationFrame(()=>{
       if(viewerOpened && modal.classList.contains("open")) fitCurrentImage();
@@ -3031,9 +3106,14 @@ function startSlideshow(){
 
   if(slideshowSettings.fullscreen && !document.fullscreenElement && modal.requestFullscreen){
     try{
+      slideshowOwnsFullscreen=true;
       const fullscreenRequest=modal.requestFullscreen();
-      fullscreenRequest?.catch(error=>console.info("Fullscreen was not permitted; slideshow will continue in the viewer.",error));
+      fullscreenRequest?.catch(error=>{
+        slideshowOwnsFullscreen=false;
+        console.info("Fullscreen was not permitted; slideshow will continue in the viewer.",error);
+      });
     }catch(error){
+      slideshowOwnsFullscreen=false;
       console.info("Fullscreen was not permitted; slideshow will continue in the viewer.",error);
     }
   }
@@ -3087,9 +3167,15 @@ topSlideshowLaunch?.addEventListener("click",()=>{
 
 viewerFullscreenQuick?.addEventListener("click",async()=>{
   try{
-    if(!document.fullscreenElement) await modal.requestFullscreen?.();
-    else await document.exitFullscreen?.();
+    if(!document.fullscreenElement){
+      slideshowOwnsFullscreen=slideshowRunning;
+      await modal.requestFullscreen?.();
+    }else{
+      slideshowOwnsFullscreen=false;
+      await document.exitFullscreen?.();
+    }
   }catch(error){
+    slideshowOwnsFullscreen=false;
     console.warn("Fullscreen could not be toggled.",error);
   }
 });
