@@ -5,18 +5,19 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
 <link href="https://unicons.iconscout.com/release/v4.4.0/css/line.css" rel="stylesheet"/>
-<link href="styles.css?v=20261226-mobile-responsive-v1" rel="stylesheet"/>
+<link href="styles.css?v=20261226-infinity-mark" rel="stylesheet"/>
 
-<link href="img/infinity-favicon-v2.svg" rel="icon" type="image/svg+xml">
+<link id="site-favicon" href="img/infinity-mark-light.svg?v=1" rel="icon" type="image/svg+xml">
 <script>
 (() => {
   try {
     const saved = localStorage.getItem('selected-theme');
     const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-    if (saved === 'dark' || (!saved && prefersDark)) {
-      document.documentElement.classList.add('dark-theme');
-      document.documentElement.dataset.theme = 'dark';
-    }
+    const isDark = saved ? saved === 'dark' : prefersDark;
+    document.documentElement.classList.toggle('dark-theme', isDark);
+    document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
+    const favicon = document.getElementById('site-favicon');
+    if (favicon) favicon.href = isDark ? 'img/infinity-mark-dark.svg?v=1' : 'img/infinity-mark-light.svg?v=1';
   } catch (e) {}
 })();
 </script>
@@ -262,7 +263,11 @@
 <a class="skip-link" href="#main-content">Skip to content</a>
 <header class="header" id="header">
 <nav class="nav container">
-<a class="nav__logo" href="#home" aria-label="Sudip Subedi home">∞</a>
+<a class="nav__logo" href="#home" aria-label="Sudip Subedi home">
+  <svg class="nav__logo-mark" viewBox="0 0 64 64" role="img" aria-label="Infinity">
+    <path d="M32 32C26.2 23.6 20.5 18.5 13.8 18.5C6.4 18.5 2.5 24.2 2.5 32S6.4 45.5 13.8 45.5C20.5 45.5 26.2 40.4 32 32C37.8 23.6 43.5 18.5 50.2 18.5C57.6 18.5 61.5 24.2 61.5 32S57.6 45.5 50.2 45.5C43.5 45.5 37.8 40.4 32 32Z"/>
+  </svg>
+</a>
 <div class="nav__menu" id="nav-menu">
 <ul class="nav__list grid">
 <li class="nav__item">
