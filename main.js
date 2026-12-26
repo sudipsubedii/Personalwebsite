@@ -227,8 +227,9 @@ function scrollActive() {
         const sectionHeight = current.offsetHeight
         const sectionTop = current.offsetTop - 50
         const sectionId = current.getAttribute('id')
-        const selectedWorkTab = document.querySelector('.work-switcher__link.is-active');
-        const activeSectionId = sectionId === 'research' && selectedWorkTab ? selectedWorkTab.dataset.workTab : sectionId;
+        // Research and Projects share one section. The single header link is
+        // labelled Projects, so it remains the active navigation item for both tabs.
+        const activeSectionId = sectionId === 'research' ? 'projects' : sectionId;
         const link = document.querySelector('.nav__menu a[href="#' + activeSectionId + '"]')
         if (!link) return
         if (scrollY > sectionTop && scrollY <= sectionTop + sectionHeight) {
